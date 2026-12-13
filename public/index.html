@@ -227,6 +227,7 @@ nav button.on,nav button:hover{color:var(--ink);background:var(--p2)}
   <div class="menu" id="menu">
     <div><div class="mute" style="font-size:12px" id="mType"></div><div class="who" id="mWho"></div></div>
     <div class="mcode" id="mCode" hidden></div>
+    <div class="shadowActions"><button class="btn" id="traderCardBtn" aria-haspopup="dialog">Trader card</button><button class="btn" id="nameCardBtn" aria-haspopup="dialog">✦ Name card</button></div>
     <button type="button" class="btn slInstall"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Install app</button><button class="btn" hidden id="guestUpgrade">Log in for ranked trading</button><button class="btn" id="mTour">Take the tour</button>
     <button class="btn" id="mPriv"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 9c0-1.1.9-2 2-2h16a2 2 0 0 1 2 2v1c0 3.9-2.7 7-6 7-1.7 0-3-1-4-2.4C11 16 9.7 17 8 17c-3.3 0-6-3.1-6-7V9zm5.5 1.2c-1.3 0-2.3.6-2.6 1.6 1 .7 2.4.9 3.7.5.5-.2.9-.6.9-1.1-.4-.6-1.1-1-2-1zm9 0c-.9 0-1.6.4-2 1 0 .5.4.9.9 1.1 1.3.4 2.7.2 3.7-.5-.3-1-1.3-1.6-2.6-1.6z"/></svg> Privacy settings</button>
     <label class="chk"><input type="checkbox" id="snd"> Sound effects</label>
@@ -1158,6 +1159,29 @@ html.slInstalled .slInstall,#hero .slInstall[hidden],#skins .slInstall[hidden]{d
 </script>
 <script type="module" src="/privy/bridge.js"></script>
 
+<style>
+.shadowActions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#menu .shadowActions button,#traderSheet .btn{min-width:0;padding:10px 5px;font-size:13px;border-radius:11px}
+#menu .shadowActions button{background:linear-gradient(115deg,#392837,#26203f);border:1px solid #ffbcaf50;color:#ffdbc3}
+#menu #nameCardBtn{color:#e2ccff;background:linear-gradient(120deg,#30204b,#251e3a)}
+#traderSheet{margin:auto;width:min(590px,95vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #574569;border-radius:22px;background:linear-gradient(145deg,#201b32,#0b0b18);color:#fff;padding:clamp(14px,3vw,24px)}
+#traderSheet::backdrop{background:#040410ce}
+#traderSheet .cap{display:flex;align-items:center;justify-content:space-between}
+#traderSheet h2{font:650 23px Oxanium,Arial;margin:0}
+#traderSheet #dismissTrader{width:38px;font-size:21px;padding:4px}
+#traderSheet p{color:#c4bdd6;font-size:13px;line-height:1.5;margin:12px 0 16px}
+#traderSheet .foil{position:relative;overflow:hidden;border-radius:14px;margin-top:15px}
+#traderArt{display:block;width:100%;height:auto}
+#traderSheet #saveTrader{background:linear-gradient(115deg,#ffd09d,#ffa7b7);color:#171222;font-weight:800}
+@keyframes traderShine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:no-preference){html:not(.still) #traderSheet[open] .foil::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 32%,#fff2 49%,transparent 64%);animation:traderShine 1.45s ease-out both}}
+</style>
+<dialog id="traderSheet" aria-labelledby="traderHeading">
+<div class="cap"><h2 id="traderHeading">Shadow trader card</h2><button class="btn" id="dismissTrader" aria-label="Close trader card">×</button></div>
+<div class="foil"><canvas id="traderArt" width="1200" height="680" role="img" aria-label="Trader snapshot"></canvas></div>
+<p id="traderNote" aria-live="polite"></p>
+<div class="shadowActions"><button class="btn" id="saveTrader">Save PNG</button><button class="btn" id="toName">✦ Name card</button></div>
+</dialog>
 <script>
 {
 const API='https://api.hyperliquid.xyz/info',WS='wss://api.hyperliquid.xyz/ws',SITE=location.host;
@@ -1196,6 +1220,65 @@ function paintAcct(){
 $('acctBtn').onclick=e=>{e.stopPropagation();if(!A())return openModal('mLogin');$('menu').classList.toggle('open')};
 document.addEventListener('click',e=>{if(!e.target.closest('#menu'))$('menu').classList.remove('open')});
 $('nick').onchange=()=>{const v=$('nick').value.trim();if(mainAcct()&&v)srv('name',{name:v},'Name saved')};
+const traderSheet=$('traderSheet'),art=$('traderArt');
+let cardSession=0;
+function openNameCard(){
+ $('menu').classList.remove('open');
+ if(traderSheet.open)traderSheet.close();
+ $('reveal').click();
+}
+$('nameCardBtn').onclick=$('toName').onclick=openNameCard;
+$('dismissTrader').onclick=()=>traderSheet.close();
+traderSheet.addEventListener('close',()=>{cardSession++;art.width=1200;art.setAttribute('aria-label','Trader snapshot');$('saveTrader').disabled=true});
+function drawTrader(a,sky,logo){
+ const ctx=art.getContext('2d'),guest=a.type==='guest',masked=document.body.classList.contains('stealth');
+ const alias=guest?'Guest':privOf(a).shadow&&myAlias?myAlias:'Shadow Trader';
+ const H=a.hist||[],win=H.filter(h=>h.pnl>0).length;
+ const values=masked?['Hidden','Hidden','Hidden']:[String(H.length),H.length?Math.round(100*win/H.length)+'%':'—',H.length?sgnUsd(H.reduce((v,h)=>v+h.pnl,0)):'—'];
+ const kind=guest?'GUEST   /   UNRANKED':'RANKED   /   PAPER';
+ const day=new Date().toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric'}).toUpperCase();
+ const gradient=(x,y,u,v,...colors)=>{const g=ctx.createLinearGradient(x,y,u,v);colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));return g};
+ function label(str,x,y,size,font,color,width=1060){
+  ctx.font='700 '+size+'px '+font+', Arial';ctx.fillStyle=color;ctx.fillText(str,x,y,width)
+ }
+ ctx.fillStyle='#111022';ctx.fillRect(0,0,1200,680);
+ if(sky)ctx.drawImage(sky,-100,0,1360,680);
+ ctx.fillStyle=gradient(0,0,1140,0,'#080719fc','#090922ba','#08091915');ctx.fillRect(0,0,1200,680);
+ ctx.fillStyle=gradient(0,235,0,620,'#09091a00','#09091aed','#080817');ctx.fillRect(0,235,1200,445);
+ const foil=gradient(65,0,850,0,'#ffe4b2','#ffac97','#fcaed9','#c8afff');
+ ctx.strokeStyle=foil;ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(18,18,1164,644,30);ctx.stroke();
+ if(logo)ctx.drawImage(logo,52,46,84,84);
+ label('STARK LIQUID',logo?145:65,100,34,'Oxanium','#fff');
+ label(kind,68,206,30,'JetBrainsMono','#e9c3fc');
+ label(alias,62,315,94,'Oxanium',foil,865);
+ label('DAILY SNAPSHOT   /   '+day+' ET',68,381,28,'JetBrainsMono','#e3d9f1');
+ ctx.fillStyle='#ffffff29';ctx.fillRect(68,419,1060,2);
+ ['CLOSED','WIN RATE','REALIZED PNL'].forEach((l,i)=>{
+  let x=[68,348,675][i];label(l,x,485,32,'Oxanium','#c3bbdb');
+  label(values[i],x,563,56,'JetBrainsMono',i===2&&!masked&&H.length?(values[i][0]==='-'?'#ff889f':'#79f3c9'):'#fff',i===2?448:270)
+ });
+ label('PAPER TRADING   /   STARK LIQUID',68,626,24,'JetBrainsMono','#aaa6c6');
+ art.setAttribute('aria-label',[alias,kind,day,values[0]+' closed',values[1]+' win rate',values[2]+' realized PnL'].join(', '));
+ $('traderNote').textContent=masked?'Stealth is on. Results are hidden.':H.length?'Today’s closed paper trades at the time you opened this card. Your balance and open positions stay private.':'Close a paper trade to add your win rate and realized PnL. Your balance stays private.';
+}
+$('traderCardBtn').onclick=async()=>{
+ const a=mainAcct();if(!a)return;
+ const owner=store.cur,session=++cardSession;
+ $('menu').classList.remove('open');$('saveTrader').disabled=true;
+ traderSheet.showModal();drawTrader(a);
+ const load=async url=>{const img=new Image();img.src=url;try{await img.decode();return img}catch{return null}};
+ const [sky,logo]=await Promise.all([load('/shadow.webp'),load('/logo.png'),document.fonts.load('700 94px Oxanium').catch(()=>{}),document.fonts.load('700 47px JetBrainsMono').catch(()=>{})]);
+ if(session!==cardSession||!traderSheet.open)return;
+ if(store.cur!==owner||!mainAcct()||mainAcct().type!==a.type)return traderSheet.close();
+ drawTrader(a,sky,logo);$('saveTrader').disabled=false;
+};
+$('saveTrader').onclick=()=>{
+ const session=cardSession;
+ art.toBlob(blob=>{
+  if(!blob||session!==cardSession||!traderSheet.open)return;
+  const link=document.createElement('a');link.download='Stark-Liquid-Trader.png';link.href=URL.createObjectURL(blob);link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ })
+};
 $('mPriv').onclick=()=>{$('menu').classList.remove('open');openPriv()};
 $('shBtn').onclick=()=>openPriv();
 $('mOut').onclick=()=>{if(SRV()&&PV().logout)PV().logout();store.cur=null;save();$('menu').classList.remove('open');paintAcct();refreshAll();openModal('mLogin')};
@@ -1301,7 +1384,7 @@ function paintQuote(row){
  const m=M[row.dataset.n];if(!m)return;
  const price=row.querySelector('[data-px]'),change=row.querySelector('[data-ch]');
  const p=fmtP(m.px),c=chg(m),label=pct(c);
- if(price.textContent!==p)price.textContent=p;
+ updateQuote(price,p,m);
  if(change.textContent!==label)change.textContent=label;
  change.classList.toggle('up',c>=0);change.classList.toggle('dn',c<0);
 }
@@ -1338,11 +1421,11 @@ $('ivs').onclick=e=>{const b=e.target.closest('button');if(!b)return;iv=b.datase
 function select(n){if(!M[n])return;cur=n;renderList();$('sym').textContent=M[n].short+'-USD';const B=$('symB');B.textContent=M[n].short.replace(/^k(?=[A-Z])/,'').slice(0,3);B.style.setProperty('--h',hue(M[n].short));paintBadge(B,M[n]);$('symCat').textContent=CATL[M[n].cat]+(M[n].dex?' · '+M[n].dex:'')+' · up to 1000x';$('obCoin').textContent=M[n].short;
   book=null;tradesL=[];paintBook();paintTrades();hdr();loadCandles();resub();loadBook();calc()}
 function hdr(){const m=M[cur];if(!m)return;const c=chg(m);
-  if(hdr.p&&hdr.n===m.name&&m.px!==hdr.p)flash($('px'),m.px>hdr.p);hdr.p=m.px;hdr.n=m.name;
-  $('px').textContent=fmtP(m.px);$('px').className='big num '+(m.dir>0?'up':m.dir<0?'dn':'');
+  const formatted=fmtP(m.px);
+  updateQuote($('px'),formatted,m);$('px').className='big num '+(m.dir>0?'up':m.dir<0?'dn':'');
   $('chg').textContent=pct(c);$('chg').className='num '+(c>=0?'up':'dn');
   $('vol').textContent=big(m.vol||0);$('oi').textContent=big(m.oi||0);$('fund').textContent=((m.fund||0)*100).toFixed(4)+'%';
-  $('trSym').textContent=m.short+'-USD';$('trCat').textContent=CATL[m.cat]+' · up to 1000x';$('trPx').textContent=fmtP(m.px);$('trChg').textContent=pct(c);$('trChg').className='chp num '+(c>=0?'up':'dn');
+  $('trSym').textContent=m.short+'-USD';$('trCat').textContent=CATL[m.cat]+' · up to 1000x';updateQuote($('trPx'),formatted,m);$('trChg').textContent=pct(c);$('trChg').className='chp num '+(c>=0?'up':'dn');
   const TB=$('trB');if(TB.dataset.b!==m.name){TB.dataset.b=m.name;TB.textContent=m.short.replace(/^k(?=[A-Z])/,'').slice(0,3);TB.style.setProperty('--h',hue(m.short));paintBadge(TB,m)}
   document.title=fmtP(m.px)+' '+m.short+' · Stark Liquid'}
 
@@ -1493,7 +1576,7 @@ const equity=a=>a.bal+a.pos.reduce((s,p)=>s+p.col+pnlOf(p),0)+a.ord.reduce((s,o)
 let raf=0;
 function tick(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
   visibleQuotes.forEach(paintQuote);
-  qa('#pins [data-px],#tape [data-px],#hTick [data-px]').forEach(el=>{const m=M[el.dataset.px];if(m){const next=fmtP(m.px);if(el.textContent!==next)el.textContent=next}});
+  qa('#pins [data-px],#tape [data-px],#hTick [data-px]').forEach(el=>{const m=M[el.dataset.px];if(m){const next=fmtP(m.px);if(el.closest('#tape')){if(el.textContent!==next)el.textContent=next}else updateQuote(el,next,m)}});
   qa('#pins [data-ch],#tape [data-ch],#hTick [data-ch]').forEach(el=>{const m=M[el.dataset.ch];if(m){const c=chg(m),next=pct(c);if(el.textContent===next&&el.classList.contains(c>=0?'up':'dn'))return;el.textContent=next;el.classList.toggle('up',c>=0);el.classList.toggle('dn',c<0)}});
   hdr();const m=M[cur],l=candles[candles.length-1];
   if(m&&l&&loadedFor===cur+'|'+iv){l.c=m.px;l.h=Math.max(l.h,m.px);l.l=Math.min(l.l,m.px);updLast()}
@@ -2212,7 +2295,7 @@ async function setPriv(){if(needLogin())return;const P={shadow:$('pvShadow').che
     toast(P.shadow?(P.sealed?'Full Shadow: codename and sealed trades':'Codename on, positions visible'):(P.sealed?'Real name shown, trades still sealed':'Public: name and positions visible'))}
   catch(e){toast(e.message);fillPriv()}}
 $('pvShadow').onchange=setPriv;$('pvSealed').onchange=setPriv;
-function setStealth(on){document.body.classList.toggle('stealth',on);try{localStorage.setItem('sl_stealth',on?'1':'')}catch(e){}if($('pvStealth'))$('pvStealth').checked=on}
+function setStealth(on){if(traderSheet.open)traderSheet.close();document.body.classList.toggle('stealth',on);try{localStorage.setItem('sl_stealth',on?'1':'')}catch(e){}if($('pvStealth'))$('pvStealth').checked=on}
 try{if(localStorage.getItem('sl_stealth'))setStealth(true)}catch(e){}
 $('pvStealth').onchange=e=>{setStealth(e.target.checked);toast(e.target.checked?'Stealth screen on. Press H to toggle.':'Stealth screen off')};
 $('stealthPill').onclick=()=>setStealth(false);
@@ -2395,7 +2478,21 @@ function maybeTour(){try{if(localStorage.getItem('sl_tour'))return}catch(e){retu
 window.addEventListener('privy:state',()=>setTimeout(maybeTour,1600));
 
 /* ---------- premium effects ---------- */
-function flash(el,up){if(!el||matchMedia('(prefers-reduced-motion: reduce)').matches)return;el.animate([{textShadow:`0 0 28px ${up?'#3ddc97':'#ff5a6a'}`,transform:'scale(1.015)'},{textShadow:'0 0 24px currentColor',transform:'scale(1)'}],{duration:500,easing:'ease-out'})}
+// Animate displayed changes only. Keep one short pulse per visible price.
+const quoteState=new WeakMap();
+function updateQuote(el,label,m){
+ const prev=quoteState.get(el);
+ if(el.textContent===label&&prev?.market===m.name)return;
+ const old=prev?.market===m.name?prev.value:null;
+ prev?.effect?.cancel();
+ const state={market:m.name,value:m.px,effect:null};
+ quoteState.set(el,state);el.textContent=label;
+ if(old==null||old===m.px||!el.animate||document.hidden||osMotion.matches||rootUI.classList.contains('still'))return;
+ if(heroOn()!==!!el.closest('#hero')||traderSheet.open||$('identity')?.open)return;
+ if(innerWidth<=760&&((el.id==='trPx'&&document.body.dataset.v!=='trade')||(el.id==='px'&&document.body.dataset.v!=='chart')))return;
+ const up=m.px>old;
+ state.effect=el.animate([{color:up?'#81ffce':'#ff91a3',backgroundColor:up?'#3eeaaa30':'#ff587633',transform:'translateY('+(up?'2':'-2')+'px)'},{transform:'translateY(0)',backgroundColor:'transparent'}],{duration:340,easing:'ease-out'});
+}
 function liqFx(){document.body.classList.remove('liq');void document.body.offsetWidth;document.body.classList.add('liq');setTimeout(()=>document.body.classList.remove('liq'),950)}
 function confetti(n=160){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -2590,7 +2687,7 @@ function paintBase(){
  const ink=colors[theme];
  function label(text,x,y,size,color){b.font='bold '+size+'px Arial';b.fillStyle=color;b.fillText(text,x,y)}
  label('S T A R K   L I Q U I D',151,102,24,'#fff5df');
- label('S H A D O W    /    P R E - L A U N C H',68,253,18,ink);
+ label('S H A D O W    /    C O D E N A M E',68,253,18,ink);
  let size=114;
  do{b.font='700 '+size--+'px Bodoni, Georgia, serif'}while(b.measureText(name).width>705&&size>50);
  const foil=b.createLinearGradient(0,256,0,397);
@@ -2648,11 +2745,11 @@ function roll(){
  paintBase();paint(0);wrap.classList.remove('flip');void wrap.offsetWidth;wrap.classList.add('flip');play();
 }
 $('reveal').onclick=async()=>{
- const btn=$('reveal');btn.disabled=true;
+ const btn=$('reveal');if(btn.disabled||panel.open)return;btn.disabled=true;
  try{
   sky.src='/shadow.webp';logo.src='/logo.png';await Promise.all([sky.decode(),logo.decode(),document.fonts.load('700 96px Bodoni')]);
-  ready=true;panel.showModal();roll()
- }catch{btn.textContent='Retry card'}finally{btn.disabled=false}
+  $('nameCardBtn').textContent='✦ Name card';ready=true;panel.showModal();roll()
+ }catch{btn.textContent='Retry card';if($('hero').hidden){$('menu').classList.add('open');$('nameCardBtn').textContent='Retry name card'}}finally{btn.disabled=false}
 };
 $('reroll').onclick=roll;
 wrap.onpointermove=e=>{
@@ -2728,6 +2825,7 @@ panel.querySelectorAll('.exit').forEach(btn=>btn.onclick=()=>btn.closest('dialog
  letter-spacing:-.025em;line-height:1.25;padding-right:.12em
 }
 #list .row .pr .p{font-size:14px}
+#center #px,#trPx,#list .pr .p{display:inline-block;border-radius:5px}
 #center #px{font-size:27px;letter-spacing:-.035em;text-shadow:0 0 12px color-mix(in srgb,currentColor 23%,transparent)}
 #center #sym,#tr #trSym{overflow-wrap:anywhere}
 @media(min-width:1181px){
