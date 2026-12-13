@@ -71,3 +71,25 @@ test('Time Machine lists replay scenarios',async()=>{
  const {scenarios}=await call('tm/list');
  assert.ok(scenarios.length>0);
 });
+test('Legacy leaderboard and cached scores do not carry into launch',async()=>{
+ const {getStore}=await import('./memory.mjs');
+ const old=await token('legacy-account');
+ const id='legacy-account';
+ const accounts=getStore('accounts');
+ const a=(await call('me',old,{})).account;
+ delete a.launchScores;
+ Object.assign(a,{trades:8,realized:420,wins:6,bal:10420});
+ await accounts.setJSON(id,a);
+ await getStore('lb-'+a.day).setJSON(id,{id,pnl:420,trades:8});
+ await getStore('board').setJSON('top-'+a.day,{t:Date.now(),rows:[{id,pnl:420}]});
+ await getStore('board').delete('top-launch1-'+a.day);
+ const current=await call('me',old);
+ assert.equal(current.account.bal,10420);
+ const lb=await call('leaderboard',old);
+ assert.equal(lb.rows.some(x=>x.key===current.pk||x.id===id),false);
+ const active=await call('open',old,order);
+ await call('close',old,{id:active.account.pos[0].id});
+ await getStore('board').delete('top-launch1-'+a.day);
+ const row=(await call('leaderboard',old)).rows.find(x=>x.key===current.pk);
+ assert.equal(row.trades,1);assert.ok(Math.abs(row.pnl)<1);
+});

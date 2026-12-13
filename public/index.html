@@ -151,7 +151,7 @@ nav button.on,nav button:hover{color:var(--ink);background:var(--p2)}
   <div class="menu" id="menu">
     <div><div class="mute" style="font-size:12px" id="mType"></div><div class="who" id="mWho"></div></div>
     <div class="mcode" id="mCode" hidden></div>
-    <button type="button" class="btn slInstall"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Install app</button><button class="btn" id="mTour">Take the tour</button>
+    <button type="button" class="btn slInstall"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Install app</button><button class="btn" hidden id="guestUpgrade">Log in for ranked trading</button><button class="btn" id="mTour">Take the tour</button>
     <button class="btn" id="mPriv"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 9c0-1.1.9-2 2-2h16a2 2 0 0 1 2 2v1c0 3.9-2.7 7-6 7-1.7 0-3-1-4-2.4C11 16 9.7 17 8 17c-3.3 0-6-3.1-6-7V9zm5.5 1.2c-1.3 0-2.3.6-2.6 1.6 1 .7 2.4.9 3.7.5.5-.2.9-.6.9-1.1-.4-.6-1.1-1-2-1zm9 0c-.9 0-1.6.4-2 1 0 .5.4.9.9 1.1 1.3.4 2.7.2 3.7-.5-.3-1-1.3-1.6-2.6-1.6z"/></svg> Privacy settings</button>
     <label class="chk"><input type="checkbox" id="snd"> Sound effects</label>
     <button class="btn" id="mOut">Log out</button>
@@ -450,7 +450,7 @@ input[type=range]{width:100%;accent-color:#ff8fb1}
     <h2 id="lgT">Enter Stark Liquid</h2>
     <p class="mute" style="margin:0">Paper-trade perps up to 1000x with live prices. No real money, ever.</p>
     <button class="btn metal" id="privyBtn" style="width:100%;min-height:50px;margin-top:14px;font-size:15px">Continue with Email, Google or X</button>
-    <p class="mute" id="privyNote" style="font-size:12px;margin:8px 0 0">Ranked on the leaderboard. Every trade is priced and checked on our server.</p>
+    <button class="btn" style="width:100%;margin-top:12px" id="guestLogin">Continue as guest · Unranked</button><small style="display:block;margin-top:8px">Guest trades stay in this browser. Prices update while the tab is active. Ranked play, duels and proofs require sign-in.</small><p class="mute" id="privyNote" style="font-size:12px;margin:8px 0 0">Ranked on the leaderboard. Every trade is priced and checked on our server.</p>
     <p class="err" id="lgErr"></p>
     <p class="mute" style="font-size:12px;margin:12px 0 0">Every account starts with $10,000 in paper money. By continuing you agree to the <a href="#legal" class="lglink" style="color:var(--acc)">Terms &amp; Privacy</a>.</p>
   </div>
@@ -692,7 +692,7 @@ input[type=range]{width:100%;accent-color:#ff8fb1}
         <h1><span class="dc">Trade in</span><br><span class="nebt dc">the shadows.</span></h1>
         <p class="hstark" id="hStark" hidden></p>
       <p class="hlead">Practice with <strong>$10,000 in virtual funds</strong> across <b id="hsM2">360+</b> live markets. Trade under a new codename every day and challenge friends to private duels.</p>
-        <div class="hcta"><button class="go" id="hStart">Start paper trading &nbsp; →</button><button class="btn hsec" id="hExplore">Explore markets</button></div>
+        <div class="hcta"><button class="go" id="hStart">Start paper trading &nbsp; →</button><button class="btn hsec" id="hExplore">Explore markets</button><button class="btn hsec" id="guestHero">Guest · Unranked</button></div>
         <button type="button" class="btn slInstall"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Install app</button><div class="hstats"><div><b id="hsM">360+</b><span>live markets</span></div><div><b>1000x</b><span>max leverage</span></div><div><b>$10K</b><span>fresh every day</span></div><div><b id="hsR">—</b><span>until reset</span></div></div>
       </div>
       </section><div class="htick" id="hTick"></div>
@@ -1102,7 +1102,8 @@ const post=b=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json
 let store={accts:{},cur:null};
 try{const s=JSON.parse(localStorage.getItem('sl_store'));if(s&&s.accts)store=s}catch(e){}
 const save=()=>{try{localStorage.setItem('sl_store',JSON.stringify(store))}catch(e){}};
-if(store.cur&&!String(store.cur).startsWith('p:'))store.cur=null;
+if(store.cur==='guest'&&store.accts.guest?.reset<=Date.now()){delete store.accts.guest;store.cur=null}
+if(store.cur&&store.cur!=='guest'&&!String(store.cur).startsWith('p:'))store.cur=null;
 let duelCtx=null;
 const LOCKI='<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',MASKI='<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 9c0-1.1.9-2 2-2h16a2 2 0 0 1 2 2v1c0 3.9-2.7 7-6 7-1.7 0-3-1-4-2.4C11 16 9.7 17 8 17c-3.3 0-6-3.1-6-7V9zm5.5 1.2c-1.3 0-2.3.6-2.6 1.6 1 .7 2.4.9 3.7.5.5-.2.9-.6.9-1.1-.4-.6-1.1-1-2-1zm9 0c-.9 0-1.6.4-2 1 0 .5.4.9.9 1.1 1.3.4 2.7.2 3.7-.5-.3-1-1.3-1.6-2.6-1.6z"/></svg>';
 let myAlias=null;
@@ -1112,7 +1113,7 @@ const shadowOn=()=>mainAcct()?.type==='privy'&&privOf(mainAcct()).shadow;
 const A=()=>duelCtx?duelCtx.sub:(store.accts[store.cur]||null);
 function paintAcct(){
   const a=A();$('acctName').textContent=a?a.name:'Log in';
-  if(a){$('mType').textContent='Ranked account (Email / Google / X)';
+  $('guestUpgrade').hidden=a?.type!=='guest';if(a?.type==='guest'){$('mType').textContent='Guest · Unranked';$('mWho').textContent='Local practice only · No verified receipts';return}if(a){$('mType').textContent='Ranked account (Email / Google / X)';
     $('mWho').textContent='Trades verified on the server';$('nick').value=a.name}
 }
 $('acctBtn').onclick=e=>{e.stopPropagation();if(!A())return openModal('mLogin');$('menu').classList.toggle('open')};
@@ -1397,7 +1398,7 @@ function tick(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
   hdr();const m=M[cur],l=candles[candles.length-1];
   if(m&&l&&loadedFor===cur+'|'+iv){l.c=m.px;l.h=Math.max(l.h,m.px);l.l=Math.min(l.l,m.px);updLast()}
   engine();syncLines();calc();renderTbl();if(duelCtx)paintDuelBar();{const a=A(),k=a?a.pos.map(p=>p.m).concat(a.ord.map(o=>o.m)).join():'';if(k!==tick.k){tick.k=k;resubBbo()}}if($('mPos').classList.contains('open'))paintManage();})}
-function engine(){
+function engine(){if(store.cur==='guest'&&mainAcct()?.reset<=Date.now()){requestSync();return}
   const a=A();if(!a)return;let hit=false;
   for(const o of a.ord){const m=M[o.m];if(m&&((o.s>0&&m.px<=o.px)||(o.s<0&&m.px>=o.px)))hit=true}
   for(const p of a.pos){const m=M[p.m];if(!m)continue;const px=m.px;
@@ -1713,6 +1714,141 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ---------- server accounts (Privy) ---------- */
+
+const guestEngine=(()=>{
+ const MAXLEV=1000, MAX_POS=25, MAX_ORD=25;
+ class HttpErr extends Error{constructor(status,message){super(message)}}
+ const mid=async (_,coin)=>{const px=M[coin]?.px;if(!(px>0)||ws?.readyState!==1)throw Error('Waiting for live prices');return px};
+ const liqOf = (e, lev, s) => e * (1 - s / lev);
+const capOf = (e, lev, s) => e * (1 + s * MAXWIN / lev);
+const rawPnl = (p, px) => p.col * p.lev * (px / p.entry - 1) * p.s;
+const num = (v, lo, hi) => { const n = +v; if (!Number.isFinite(n) || n < lo || n > hi) throw new HttpErr(400, 'Invalid number'); return n; };
+const optPx = v => (v == null || v === '' ? null : num(v, 1e-12, 1e12));
+const uid = () => Date.now() + Math.random();
+
+function newAccount(name) {
+  return { name, priv: { shadow: true, sealed: true }, bal: START, pos: [], ord: [], hist: [], eq: [{ t: Date.now(), v: START }], refills: 0, realized: 0, fees: 0, trades: 0, wins: 0, vol: 0, best: null, created: Date.now(), v: 1 };
+}
+ function closeInto(a, p, exit, why, frac = 1, at = Date.now()) {
+  const part = frac >= 1 ? 1 : Math.max(0.01, frac), col = p.col * part;
+  const pnl = why === 'liq' ? -col : why === 'cap' ? col * MAXWIN : Math.max(-col, Math.min(rawPnl(p, exit) * part, col * MAXWIN));
+  a.bal += col + pnl;
+  if (part >= 1) a.pos = a.pos.filter(x => x.id !== p.id); else { p.col -= col; p.fee = (p.fee || 0) * (1 - part); }
+  const h = { id: uid(), m: p.m, s: p.s, lev: p.lev, col, entry: p.entry, exit, pnl, why, part: part < 1 ? part : undefined, t0: p.t, t: at, seal: p.seal, salt: p.salt };
+  a.hist.unshift(h); a.hist = a.hist.slice(0, 300);
+  a.realized += pnl; a.trades += 1; if (pnl > 0) a.wins += 1;
+  const roe = pnl / col * 100;
+  if (!a.best || roe > a.best.roe) a.best = { roe, m: p.m, lev: p.lev, s: p.s };
+  a.eq.push({ t: at, v: equityRealized(a) }); a.eq = a.eq.slice(-500);
+  return h;
+}
+const equityRealized = a => a.bal + a.pos.reduce((s, p) => s + p.col, 0) + a.ord.reduce((s, o) => s + o.col + o.fee, 0);
+
+function openInto(a, o, entry, at = Date.now()) {
+  const p = { id: o.id || uid(), m: o.m, s: o.s, col: o.col, lev: o.lev, fee: o.fee, entry, liq: liqOf(entry, o.lev, o.s), tp: o.tp || null, sl: o.sl || null, t: at, lc: at };
+  
+  a.pos.push(p);
+  a.vol += o.col * o.lev;
+}
+ async function settleLive(a, cache) {
+  let changed = false;
+  for (const o of [...a.ord]) {
+    let px; try { px = await mid(cache, o.m); } catch { continue; }
+    if ((o.s > 0 && px <= o.px) || (o.s < 0 && px >= o.px)) { a.ord = a.ord.filter(x => x.id !== o.id); openInto(a, o, o.px); changed = true; }
+  }
+  for (const p of [...a.pos]) {
+    let px; try { px = await mid(cache, p.m); } catch { continue; }
+    const L = p.s > 0, cap = capOf(p.entry, p.lev, p.s);
+    if (L ? px <= p.liq : px >= p.liq) closeInto(a, p, p.liq, 'liq');
+    else if (p.sl && (L ? px <= p.sl : px >= p.sl)) closeInto(a, p, p.sl, 'sl');
+    else if (p.tp && (L ? px >= p.tp : px <= p.tp) && (L ? p.tp <= cap : p.tp >= cap)) closeInto(a, p, p.tp, 'tp');
+    else if (L ? px >= cap : px <= cap) closeInto(a, p, cap, 'cap');
+    else continue;
+    changed = true;
+  }
+  return changed;
+}
+
+/* ---------- actions ---------- */
+async function apply(a, act, body, cache) {
+  const findPos = id => { const p = a.pos.find(x => x.id === +id); if (!p) throw new HttpErr(404, 'Position not found'); return p; };
+  switch (act) {
+    case 'me': return;
+     case 'open': {
+      const s = body.s === -1 ? -1 : 1, col = num(body.col, 1, 1e9), lev = Math.round(num(body.lev, 1, MAXLEV));
+      const fee = col * lev * FEE, tp = optPx(body.tp), sl = optPx(body.sl), px = await mid(cache, body.m);
+      if (col + fee > a.bal + 1e-9) throw new HttpErr(400, 'Not enough balance');
+      if (a.pos.length >= MAX_POS) throw new HttpErr(400, `Max ${MAX_POS} open positions`);
+      const isLim = body.type === 'limit', lim = isLim ? num(body.px, 1e-12, 1e12) : null;
+      const resting = isLim && ((s > 0 && lim < px) || (s < 0 && lim > px));
+      const entry = resting ? lim : px, liq = liqOf(entry, lev, s);
+      if (tp && (s > 0 ? tp <= entry : tp >= entry)) throw new HttpErr(400, 'Take profit is on the wrong side of entry');
+      if (sl && (s > 0 ? (sl >= entry || sl <= liq) : (sl <= entry || sl >= liq))) throw new HttpErr(400, 'Stop loss must sit between entry and liquidation');
+      if (resting && a.ord.length >= MAX_ORD) throw new HttpErr(400, `Max ${MAX_ORD} open orders`);
+      const o = { id: uid(), m: body.m, s, col, lev, fee, tp, sl };
+      a.bal -= col + fee; a.fees += fee; a.realized -= fee;
+      if (resting) { a.ord.push({ ...o, px: lim, t: Date.now(), lc: Date.now() }); }
+      else openInto(a, o, px);
+      return;
+    }
+    case 'close': {
+      const p = findPos(body.id), frac = body.frac == null ? 1 : num(body.frac, 0.01, 1);
+      closeInto(a, p, await mid(cache, p.m), 'manual', frac); return;
+    }
+    case 'closeAll': { for (const p of [...a.pos]) closeInto(a, p, await mid(cache, p.m), 'manual'); return; }
+    case 'cancel': {
+      const o = a.ord.find(x => x.id === +body.id); if (!o) throw new HttpErr(404, 'Order not found');
+      a.ord = a.ord.filter(x => x.id !== o.id); a.bal += o.col + o.fee; a.fees -= o.fee; a.realized += o.fee; return;
+    }
+    case 'margin': {
+      const p = findPos(body.id), amt = num(body.amt, 0.01, 1e9);
+      if (amt > a.bal + 1e-9) throw new HttpErr(400, 'Not enough balance');
+      const n = p.col * p.lev, add = Math.min(amt, Math.max(0, n - p.col)); if (add <= 0) throw new HttpErr(400, 'Already at 1x leverage');
+      a.bal -= add; p.col += add; p.lev = n / p.col; p.liq = liqOf(p.entry, p.lev, p.s);
+      if (p.sl && ((p.s > 0 && p.sl <= p.liq) || (p.s < 0 && p.sl >= p.liq))) p.sl = null;
+      return;
+    }
+    case 'tpsl': {
+      const p = findPos(body.id), tp = optPx(body.tp), sl = optPx(body.sl), px = await mid(cache, p.m);
+      if (tp && (p.s > 0 ? tp <= px : tp >= px)) throw new HttpErr(400, 'Take profit must be beyond the mark price');
+      if (sl && (p.s > 0 ? (sl >= px || sl <= p.liq) : (sl <= px || sl >= p.liq))) throw new HttpErr(400, 'Stop loss must sit between the mark price and liquidation');
+      p.tp = tp; p.sl = sl; return;
+    }
+    case 'flip': {
+      const p = findPos(body.id), px = await mid(cache, p.m), lev = Math.max(1, Math.min(MAXLEV, Math.round(p.lev))), want = p.col;
+      closeInto(a, p, px, 'flip');
+      const col = Math.min(want, a.bal / (1 + lev * FEE)); if (col < 1) return;
+      const fee = col * lev * FEE; a.bal -= col + fee; a.fees += fee; a.realized -= fee;
+      openInto(a, { m: p.m, s: -p.s, col, lev, fee }, px); return;
+    }
+    case 'refill': {
+      if (a.isDuel) throw new HttpErr(400, 'No refills in a duel');
+      if (a.pos.length || a.ord.length || a.bal >= 1) throw new HttpErr(400, 'Refills are only for empty accounts');
+      a.bal = START; a.refills += 1; a.eq.push({ t: Date.now(), v: START }); return;
+    }
+    default: throw new HttpErr(404, 'Unknown action');
+  }
+}
+ function fresh(){const a=newAccount('Guest');a.type='guest';a.priv={shadow:false,sealed:false};a.reset=nextReset();return a}
+ async function trade(act,body){
+  const current=mainAcct();
+  const a=current.reset<=Date.now()?fresh():structuredClone(current);
+  await settleLive(a);await apply(a,act,body||{},null);
+  return {account:a}
+ }
+ return {fresh,trade};
+})();
+function enterGuest(){
+ if(busy||duelCtx||SRV())return;
+ wantPrivy=false;myAlias=null;store.cur='guest';
+ if(!store.accts.guest||store.accts.guest.reset<=Date.now())store.accts.guest=guestEngine.fresh();
+ save();closeModal('mLogin');hideHero(true);paintAcct();refreshAll();paintShadow();
+ if(innerWidth<=760)setView('chart');
+ toast('Guest practice · Unranked · Saved on this browser');
+}
+$('guestLogin').onclick=$('guestHero').onclick=enterGuest;
+$('guestUpgrade').onclick=()=>{ $('menu').classList.remove('open');openModal('mLogin') };
+
 const SRV=()=>A()?.type==='privy';
 const PV=()=>window.SLPrivy||{};
 async function api(act,body){
@@ -1723,12 +1859,12 @@ async function api(act,body){
 let busy=false;
 async function srv(act,body,msg){
   if(busy){toast('One moment…');return false}busy=true;go.disabled=true;
-  try{const dc=duelCtx;const j=await api(dc?`duel/${dc.id}/${act}`:act,body);lastSync=Date.now();if(dc){duelApply(j)}else{if(j.alias)myAlias=j.alias;applyServer(j.account);paintShadow()}if(msg)toast(msg);return true}
+  try{const dc=duelCtx,owner=store.cur;const j=owner==='guest'&&!dc?await guestEngine.trade(act,body):await api(dc?`duel/${dc.id}/${act}`:act,body);if(store.cur!==owner)return false;lastSync=Date.now();if(dc){duelApply(j)}else{if(j.alias)myAlias=j.alias;applyServer(j.account);paintShadow()}if(msg)toast(msg);return true}
   catch(e){toast(e.message);return false}finally{busy=false;calc()}
 }
 function applyServer(acc){
   const id=store.cur,prev=store.accts[id]||{},seenH=new Set((prev.hist||[]).map(h=>h.id)),seenP=new Set((prev.pos||[]).map(p=>p.id));
-  store.accts[id]={...acc,type:'privy',did:prev.did};save();
+  store.accts[id]={...acc,type:id==='guest'?'guest':'privy',did:prev.did};save();
   const newH=acc.hist.filter(h=>!seenH.has(h.id)),newP=acc.pos.filter(p=>!seenP.has(p.id));
   if(prev.hist){newH.slice(0,3).forEach(h=>{const s=M[h.m]?.short||h.m.split(':').pop();beep(h.why==='liq'?'liq':h.pnl>=0?'win':'loss');
     toast(h.why==='liq'?`${s} ${lx(h.lev)} liquidated: ${usd(h.pnl)}`:`${WHY[h.why]||'Closed'}${h.part?' '+Math.round(h.part*100)+'%':''} ${s}: ${sgnUsd(h.pnl)}`)});
@@ -1738,9 +1874,9 @@ function applyServer(acc){
 }
 let syncT=0;
 let lastAuto=0;
-function requestSync(){if(syncT)return;const wait=Math.max(1200,lastAuto+15000-Date.now());syncT=setTimeout(()=>{syncT=0;lastAuto=Date.now();if(SRV()&&!busy)srv('me')},wait)}
+function requestSync(){if(store.cur==='guest'){if(!busy&&Date.now()-lastAuto>750){lastAuto=Date.now();srv('me')}return}if(syncT)return;const wait=Math.max(1200,lastAuto+15000-Date.now());syncT=setTimeout(()=>{syncT=0;lastAuto=Date.now();if((SRV()||store.cur==='guest')&&!busy)srv('me')},wait)}
 let lastSync=0;const _srv0=srv;
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SRV()&&!busy&&Date.now()-lastSync>60000){lastSync=Date.now();srv('me')}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(SRV()||store.cur==='guest')&&!busy&&Date.now()-lastSync>60000){lastSync=Date.now();srv('me')}});
 const didOf=tok=>{try{return JSON.parse(atob(tok.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).sub}catch(e){return null}};
 let wantPrivy=false;
 async function onPrivy(){
@@ -1776,7 +1912,7 @@ function paintReset(){$('rstNote').textContent='next in '+untilReset()}
 setInterval(paintReset,30000);
 let resetT=0;
 function armReset(){clearTimeout(resetT);resetT=setTimeout(async()=>{
-  if(SRV()){const ok=await srv('me');if(ok)toast('New day! Balance reset to $10,000. Good luck.')}
+  if(SRV()||store.cur==='guest'){const ok=await srv('me');if(ok)toast('New day! Balance reset to $10,000. Good luck.')}
   if($('mBoard').classList.contains('open')){lbDay='today';qa('#lbDay button').forEach(x=>x.classList.toggle('on',x.dataset.d==='today'));paintBoard()}
   paintReset();armReset()},Math.max(1000,nextReset()-Date.now()+4000))}
 setTimeout(()=>{paintReset();armReset()},0);

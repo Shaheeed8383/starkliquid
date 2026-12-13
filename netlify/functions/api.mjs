@@ -125,6 +125,7 @@ function closeInto(a, p, exit, why, frac = 1, at = Date.now()) {
   a.hist.unshift(h); a.hist = a.hist.slice(0, 300);
   a.realized += pnl; a.trades += 1; if (pnl > 0) a.wins += 1;
   const roe = pnl / col * 100;
+  if(a.launchScores&&(!a.launchScores.best||roe>a.launchScores.best.roe))a.launchScores.best={roe,m:p.m,lev:p.lev,s:p.s};
   if (!a.best || roe > a.best.roe) a.best = { roe, m: p.m, lev: p.lev, s: p.s };
   a.eq.push({ t: at, v: equityRealized(a) }); a.eq = a.eq.slice(-500);
   return h;
@@ -204,7 +205,7 @@ async function rollover(id, a, cache) {
   await settle(a, oldEnd);
   for (const p of [...a.pos]) closeInto(a, p, await priceAt(p.m, oldEnd, cache), 'reset', 1, oldEnd);
   a.ord = [];
-  await store('lb-' + a.day).setJSON(id, boardRow(id, a));
+  if(a.launchScores?.day===a.day)await store('lb-launch1-' + a.day).setJSON(id, boardRow(id, a));
   a.days = [{ day: a.day, pnl: a.realized, trades: a.trades, wins: a.wins, best: a.best, refills: a.refills }, ...(a.days || [])].slice(0, 60);
   newDay(a, today.key);
   return true;
@@ -296,7 +297,19 @@ async function apply(a, act, body, cache) {
   }
 }
 
-function boardRow(id, a) {
+// Isolate launch standings from prelaunch data without deleting account history.
+function beginLaunchScores(a) {
+ if(a.launchScores?.day===a.day)return false;
+ a.launchScores={day:a.day,realized:a.realized,trades:a.trades,wins:a.wins,vol:a.vol,refills:a.refills,best:null};
+ return true;
+}
+function scored(a){
+ const base=a.launchScores;
+ if(!base||base.day!==a.day)return a;
+ return {...a,realized:a.realized-base.realized,trades:a.trades-base.trades,wins:a.wins-base.wins,vol:a.vol-base.vol,refills:a.refills-base.refills,best:base.best};
+}
+function boardRow(id, account) {
+  const a=scored(account);
   const base = START * (1 + (a.refills || 0));
   const P = privOf(a);
   return { id, pk: pubKey(id, a), shadow: P.shadow, sealed: P.sealed, day: a.day, name: pubName(id, a), pnl: a.realized, roi: a.realized / base * 100, trades: a.trades, wins: a.wins, vol: a.vol, best: a.best, refills: a.refills, open: a.pos.length,
@@ -305,10 +318,10 @@ function boardRow(id, a) {
 }
 
 async function leaderboard(day) {
-  const cache = store('board'), ck = 'top-' + day, isToday = day === dayInfo().key;
+  const cache = store('board'), ck = 'top-launch1-' + day, isToday = day === dayInfo().key;
   const hit = await cache.get(ck, { type: 'json' });
   if (hit && (!isToday || Date.now() - hit.t < BOARD_TTL)) return hit;
-  const lb = store('lb-' + day), keys = [];
+  const lb = store('lb-launch1-' + day), keys = [];
   for await (const page of lb.list({ paginate: true })) keys.push(...page.blobs.map(b => b.key));
   const rows = (await Promise.all(keys.slice(0, 5000).map(k => lb.get(k, { type: 'json' })))).filter(r => r && r.trades > 0);
   rows.sort((x, y) => y.pnl - x.pnl);
@@ -702,7 +715,7 @@ async function proofRoute(req, parts) {
     rec = { kind: 'trade', who, m: h.m, side: h.s > 0 ? 'long' : 'short', lev: h.lev, entry: h.entry, exit: h.exit, roe: h.pnl / h.col * 100, pnl: h.pnl, why: h.why, opened: h.t0, closed: h.t, seal: h.seal || null, salt: h.salt || null };
   } else {
     const b = await leaderboard(a.day), pk = pubKey(id, a), row = b.rows.find(r => r.key === pk);
-    rec = { kind: 'day', who, day: a.day, pnl: a.realized, roi: a.realized / (START * (1 + (a.refills || 0))) * 100, trades: a.trades, wins: a.wins, rank: row?.rank || null, players: b.players };
+    const score=scored(a);rec = { kind: 'day', who, day: a.day, pnl: score.realized, roi: score.realized / (START * (1 + (score.refills || 0))) * 100, trades: score.trades, wins: score.wins, rank: row?.rank || null, players: b.players };
   }
   rec.issued = Date.now();
   const day = dayInfo().key;
@@ -716,8 +729,8 @@ async function proofRoute(req, parts) {
 // Delete everything we keep about a player. Codenamed public records (old duels, proofs) stay anonymous.
 async function deleteAccount(req) {
   const id = await auth(req), day = dayInfo().key;
-  await Promise.all([store('accounts').delete(id), store('lb-' + day).delete(id), store('lb-' + prevDayKey()).delete(id), store('duelidx').delete(id), store('proofidx').delete(id), store('tmidx').delete(id)]);
-  await store('board').delete('top-' + day);
+  await Promise.all([store('accounts').delete(id), store('lb-' + day).delete(id), store('lb-' + prevDayKey()).delete(id), store('lb-launch1-' + day).delete(id), store('lb-launch1-' + prevDayKey()).delete(id), store('duelidx').delete(id), store('proofidx').delete(id), store('tmidx').delete(id)]);
+  await store('board').delete('top-launch1-' + day);
   return json({ deleted: true });
 }
 
@@ -736,7 +749,7 @@ export default async (req) => {
       const b = await leaderboard(day);
       let me = null;
       const h = req.headers.get('authorization');
-      if (h) { try { const id = await auth(req); const r = await store('lb-' + day).get(id, { type: 'json' }); if (r) { const k = r.pk || id.slice(-8); me = { key: k, rank: b.rows.find(x => x.key === k)?.rank || null, pnl: r.pnl, trades: r.trades }; } } catch {} }
+      if (h) { try { const id = await auth(req); const r = await store('lb-launch1-' + day).get(id, { type: 'json' }); if (r) { const k = r.pk || id.slice(-8); me = { key: k, rank: b.rows.find(x => x.key === k)?.rank || null, pnl: r.pnl, trades: r.trades }; } } catch {} }
       return json({ ...b, me, resetAt: di.end, today: di.key });
     }
     const id = await auth(req);
@@ -749,13 +762,14 @@ export default async (req) => {
       if (fresh) { a = newAccount(cleanName(body.name) || 'Trader ' + id.slice(-4)); a.day = dayInfo().key; }
       const before = sealsOf(a);
       const rolled = await rollover(id, a, cache);
+      const firstLaunchVisit=beginLaunchScores(a);
       const settled = (await settle(a)) | (await settleLive(a, cache));
       await apply(a, act, body, cache);
-      const changed = fresh || rolled || settled || act !== 'me';
+      const changed = firstLaunchVisit || fresh || rolled || settled || act !== 'me';
       if (changed) {
         const res = fresh ? await accts.setJSON(id, a, { onlyIfNew: true }) : await accts.setJSON(id, a, { onlyIfMatch: etag });
         if (res && res.modified === false) continue; // someone else wrote first: reload and retry
-        await store('lb-' + a.day).setJSON(id, boardRow(id, a));
+        await store('lb-launch1-' + a.day).setJSON(id, boardRow(id, a));
         await addLeaves([...sealsOf(a)].filter(x => !before.has(x)));
       }
       return json({ account: a, resetAt: dayInfo().end, alias: aliasOf(id, a.day), pk: pubKey(id, a) });
