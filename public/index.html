@@ -693,6 +693,7 @@ input[type=range]{width:100%;accent-color:#ff8fb1}
         <p class="hstark" id="hStark" hidden></p>
       <p class="hlead">Practice with <strong>$10,000 in virtual funds</strong> across <b id="hsM2">360+</b> live markets. Trade under a new codename every day and challenge friends to private duels.</p>
         <div class="hcta"><button class="go" id="hStart">Start paper trading &nbsp; →</button><button class="btn hsec" id="hExplore">Explore markets</button><button class="btn hsec" id="guestHero">Guest · Unranked</button></div>
+        <button id="reveal" type="button" aria-haspopup="dialog">✦ &nbsp; Reveal my Shadow</button>
         <button type="button" class="btn slInstall"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Install app</button><div class="hstats"><div><b id="hsM">360+</b><span>live markets</span></div><div><b>1000x</b><span>max leverage</span></div><div><b>$10K</b><span>fresh every day</span></div><div><b id="hsR">—</b><span>until reset</span></div></div>
       </div>
       </section><div class="htick" id="hTick"></div>
@@ -2346,5 +2347,262 @@ async function init(){
 init();
 }
 </script>
+<style>
+@font-face{font-family:Bodoni;src:url('/shadow.ttf') format('truetype');font-weight:700}
+#hero #reveal{display:block;margin:12px auto;color:#ffdbb4;border:1px solid #ffcf9459;background:linear-gradient(115deg,#281d38,#563653,#231c37);padding:12px 24px;border-radius:24px;font-weight:700}
+#identity{margin:auto;width:min(590px,94vw);max-height:92dvh;padding:clamp(16px,3vw,26px);border:1px solid #927db7;border-radius:24px;color:white;background:linear-gradient(150deg,#241e38,#0d0c1d)}
+#identity::backdrop{background:#050411ce}
+#identity .cap,#identity .actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#identity .actions>*{flex:auto;text-align:center;text-decoration:none}
+#identity .note{margin:12px 0;color:#cec5dd}
+#identity [hidden]{display:none}
+#tilt{margin:16px 0;transition:transform .22s ease-out}
+#pass{width:100%;height:auto;display:block;border-radius:16px}
+#identity #reroll{color:#ffceab;width:100%}
+</style><!-- Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://openfontlicense.org/
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+ -->
+<dialog id="identity" aria-labelledby="idTitle">
+<div class="cap"><h2 id="idTitle">Your Shadow</h2><button class="btn exit" aria-label="Close">×</button></div>
+<div id="tilt"><canvas id="pass" width="1200" height="680" role="img" aria-label="Shadow identity card"></canvas></div>
+<p class="note" id="idNote" aria-live="polite"></p>
+<div class="actions"><button class="btn primary" id="png">Save PNG</button><button class="btn" id="video" hidden>Save animation</button><a class="btn" id="tweet" target="_blank" rel="noopener noreferrer">Share on X ↗</a></div>
+<p class="note">X opens with your codename. Attach your saved card to include the artwork.</p>
+<button class="btn" id="reroll">↻ &nbsp; New codename</button>
+</dialog>
+<script>(()=>{
+const $=id=>document.getElementById(id);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const card=$('pass'),ctx=card.getContext('2d'),wrap=$('tilt'),panel=$('identity');
+const sky=new Image();
+const logo=new Image();
+const base=document.createElement('canvas');
+base.width=1200;base.height=680;
+const b=base.getContext('2d');
+let name='',tag='',theme=0,frame=0,recording=false,ready=false;
+const names=['Night Raven','Phantom Zero','Velvet Ghost','Silent Eclipse','Crimson Cipher','Midnight Oracle','Obsidian Wolf','Neon Mirage','Amber Lynx','Lunar Echo','Dusk Falcon','Silver Vesper'];
+const colors=['#ffc899','#c9b7ff','#8ef1e0','#ffb0cc'];
+const random=()=>crypto.getRandomValues(new Uint32Array(1))[0];
+const videoType=window.MediaRecorder&&card.captureStream&&['video/webm;codecs=vp8','video/webm','video/mp4'].find(v=>MediaRecorder.isTypeSupported(v));
+$('video').hidden=!videoType;
+function paintBase(){
+ b.save();
+ b.filter='hue-rotate('+[0,-37,143,18][theme]+'deg)';
+ b.drawImage(sky,-100,0,1360,680);
+ b.restore();
+ const shade=b.createLinearGradient(0,0,940,0);
+ shade.addColorStop(0,'#05061afb');shade.addColorStop(.45,'#07081fcf');shade.addColorStop(1,'#08091d14');
+ b.fillStyle=shade;b.fillRect(0,0,1200,680);
+ const low=b.createLinearGradient(0,445,0,680);
+ low.addColorStop(0,'#06081900');low.addColorStop(1,'#060819fa');
+ b.fillStyle=low;b.fillRect(0,445,1200,235);
+ b.drawImage(logo,56,54,76,76);
+ const ink=colors[theme];
+ function label(text,x,y,size,color){b.font='bold '+size+'px Arial';b.fillStyle=color;b.fillText(text,x,y)}
+ label('S T A R K   L I Q U I D',151,102,24,'#fff5df');
+ label('S H A D O W    /    P R E - L A U N C H',68,253,18,ink);
+ let size=114;
+ do{b.font='700 '+size--+'px Bodoni, Georgia, serif'}while(b.measureText(name).width>705&&size>50);
+ const foil=b.createLinearGradient(0,256,0,397);
+ foil.addColorStop(0,ink);foil.addColorStop(.42,'#fff9f4');foil.addColorStop(.62,ink);foil.addColorStop(1,'#ffebd6');
+ b.fillStyle=foil;b.fillText(name,62,369);
+ label('#'+tag,70,444,40,ink);
+ label('PAPER TRADING    /    STARKNET',70,611,19,'#e5dffb');
+ b.textAlign='right';label('PROMO CARD',1130,611,18,ink);b.textAlign='left';
+ b.strokeStyle=ink+'99';b.lineWidth=2;b.beginPath();b.roundRect(20,20,1160,640,35);b.stroke();
+}
+function paint(t){
+ ctx.drawImage(base,0,0);
+ ctx.save();ctx.globalCompositeOperation='screen';
+ const phase=t*2*Math.PI;
+ const glow=ctx.createRadialGradient(955,235,1,955,235,215);
+ glow.addColorStop(0,colors[theme]+'88');glow.addColorStop(1,'#00000000');
+ ctx.globalAlpha=.34+.26*Math.sin(phase);ctx.fillStyle=glow;ctx.fillRect(730,0,470,480);
+ for(let i=0;i<50;i++){
+   const x=615+i*139%535+10*Math.cos(phase+i),y=65+i*73%490+20*Math.sin(phase+i);
+   const light=.5+.48*Math.cos(phase*2+i);
+   ctx.fillStyle=i%2?colors[theme]:'#ffffff';ctx.globalAlpha=light;
+   ctx.fillRect(x,y,3,3);
+   if(i%6===0){ctx.fillRect(x-8*light,y,16*light,2);ctx.fillRect(x,y-8*light,2,16*light)}
+ }
+ ctx.globalAlpha=1;ctx.transform(1,0,-.38,1,0,0);
+ const x=t*1900-250,ray=ctx.createLinearGradient(x,0,x+230,0);
+ ray.addColorStop(0,'#ffffff00');ray.addColorStop(.48,'#fff7ef39');ray.addColorStop(.54,'#ffeccd55');ray.addColorStop(1,'#ffffff00');
+ ctx.fillStyle=ray;ctx.fillRect(x,0,230,680);ctx.restore();
+}
+function play(){
+ cancelAnimationFrame(frame);
+ if(!ready||!panel.open||recording)return;
+ if((reduced.matches||document.documentElement.classList.contains('still'))){paint(0);return}
+ const start=performance.now();let last=-50;
+ function draw(now){
+  if(!panel.open||recording)return;
+  if(now-last>=40){paint(((now-start)%4000)/4000);last=now}
+  frame=requestAnimationFrame(draw)
+ }
+ frame=requestAnimationFrame(draw)
+}
+function roll(){
+ if(recording)return;
+ const previous=name;
+ do{name=names[random()%names.length]}while(previous===name);
+ tag=random().toString(16).padStart(8,'0').slice(0,6).toUpperCase();
+ theme=(theme+1+random()%3)%4;
+ const title=name+' #'+tag;
+ card.setAttribute('aria-label',title+' promotional card');
+ $('idNote').textContent=title+' · For fun only. This card does not reserve a trading name.';
+ const share=new URL('https://x.com/intent/tweet');
+ share.searchParams.set('text','My Stark Liquid Shadow is '+title+'. Which one are you? #Starknet');
+ if(location.protocol==='https:'&&!['localhost','127.0.0.1'].includes(location.hostname))share.searchParams.set('url',location.origin+'/');
+ $('tweet').href=share.href;
+ paintBase();paint(0);wrap.classList.remove('flip');void wrap.offsetWidth;wrap.classList.add('flip');play();
+}
+$('reveal').onclick=async()=>{
+ const btn=$('reveal');btn.disabled=true;
+ try{
+  sky.src='/shadow.webp';logo.src='/logo.png';await Promise.all([sky.decode(),logo.decode(),document.fonts.load('700 96px Bodoni')]);
+  ready=true;panel.showModal();roll()
+ }catch{btn.textContent='Retry card'}finally{btn.disabled=false}
+};
+$('reroll').onclick=roll;
+wrap.onpointermove=e=>{
+ if((reduced.matches||document.documentElement.classList.contains('still'))||e.pointerType!=='mouse')return;
+ const r=wrap.getBoundingClientRect();
+ wrap.style.transform='perspective(850px) rotateX('+(5-10*(e.clientY-r.top)/r.height)+'deg) rotateY('+(12*(e.clientX-r.left)/r.width-6)+'deg)';
+};
+wrap.onpointerleave=()=>wrap.style.transform='';
+panel.onclose=()=>{cancelAnimationFrame(frame);wrap.style.transform=''};
+reduced.onchange=play;
+function download(blob,file){
+ if(!blob){$('idNote').textContent='Could not create file. Please try again.';return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+$('png').onclick=()=>{const file='Shadow-'+tag+'.png';paint(0);card.toBlob(blob=>download(blob,file))};
+$('video').onclick=async()=>{
+ if(!videoType||recording)return;
+ recording=true;cancelAnimationFrame(frame);
+ const btn=$('video'),chunks=[],file='Shadow-'+tag+(videoType.includes('mp4')?'.mp4':'.webm');
+ const controls=[btn,$('reroll'),$('png')];
+ controls.forEach(c=>c.disabled=true);
+ let stream,timer,timeout,aborted=false;
+ const stop=()=>{aborted=true};
+ panel.addEventListener('close',stop);
+ try{
+  stream=card.captureStream(25);
+  const recorder=new MediaRecorder(stream,{mimeType:videoType,videoBitsPerSecond:4500000});
+  await new Promise((resolve,reject)=>{
+   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+   recorder.onstop=resolve;recorder.onerror=reject;
+   recorder.start();const start=performance.now();
+   function tick(){
+    const progress=Math.min(1,(performance.now()-start)/4000);
+    btn.textContent='Saving '+Math.floor(progress*100)+'%';
+    paint(progress);
+    if(progress>=1||aborted||!panel.open)recorder.stop();else timer=setTimeout(tick,40)
+   }
+   tick();timeout=setTimeout(reject,12000)
+  });
+  if(!chunks.length)throw Error();
+  if(!aborted&&panel.open)download(new Blob(chunks,{type:videoType}),file);
+ }catch{if(panel.open)$('idNote').textContent='Animation unavailable. Save your PNG instead.'}
+ finally{
+  clearTimeout(timer);clearTimeout(timeout);stream?.getTracks().forEach(t=>t.stop());
+  panel.removeEventListener('close',stop);
+  recording=false;controls.forEach(c=>c.disabled=false);btn.textContent='Save animation';play()
+ }
+};
+panel.querySelectorAll('.exit').forEach(btn=>btn.onclick=()=>btn.closest('dialog').close());
+})();</script>
 </body>
 </html>
