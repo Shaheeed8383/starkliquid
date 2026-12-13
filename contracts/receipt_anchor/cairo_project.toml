@@ -1,0 +1,5 @@
+[crate_roots]
+receipt_anchor = "src"
+
+[config.global]
+edition = "2024_07"
