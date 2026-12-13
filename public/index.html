@@ -106,6 +106,82 @@ body header{gap:6px;padding-inline:9px}
 body .bnav button.on{box-shadow:inset 0 2px #c39aff;background:linear-gradient(#bd87ff26,transparent);color:#edddff}
 body .bnav button{min-height:54px}
 }
+</style>
+<style>
+@media(max-width:760px){
+body[data-v=pos] #center .top{display:none}
+body #filt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;overflow:visible}
+body #filt button{padding:8px 1px;min-width:0;font-size:clamp(10px,2.9vw,12px);border-radius:10px}
+body .modal .socnav button{font-size:clamp(10px,3vw,13px);min-width:0;min-height:40px;padding:4px 1px}
+body .modal .lbme .btn,body .modal .lbme button{white-space:nowrap;flex-shrink:0}
+body .modal .lbme{gap:10px;font-size:13px}
+body .modal{backdrop-filter:none;background:#040411cc;padding:10px}
+body .modal .sheet .bnr{width:calc(100% + 32px);margin:-16px -16px 14px;height:90px}
+body #tr .chips button,body #center .ivs button{min-height:38px}
+body #tr .sum{backdrop-filter:none}
+body #mk .row{padding-inline:6px;gap:7px}
+body #mk .row .fav{margin:0;padding:0}
+body .bnav{padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+}
+@media(min-width:761px){
+body #tabs button.on{color:var(--tone,#d7befd);border-bottom-color:currentColor}
+body header nav button.on{background:#b699fc1a;box-shadow:inset 0 0 0 1px #cdb0ff24;color:var(--tone,#dccfff)}
+body #list .row.on{box-shadow:inset 3px 0 var(--tone,#bf99ff)}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+html:not(.still) header button,html:not(.still) #tabs button{transition:background-color .15s,color .15s,border-color .15s}
+}
+/* Terminal layout: anchor account controls to the measured header. */
+body header{z-index:24;row-gap:9px}
+header .hr,header nav,#acctBtn,#acctName,#menu>*{min-width:0}
+#acctName{max-width:14ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#menu{top:calc(100% + 6px);right:max(10px,env(safe-area-inset-right));width:min(320px,calc(100vw - 20px));max-height:calc(100dvh - 100% - 86px - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;grid-template-columns:minmax(0,1fr);border-radius:18px;background:linear-gradient(145deg,#aca2ff0d,transparent 60%),var(--surface,#171622);border-color:#c5baff38;box-shadow:0 16px 48px #0009}
+#menu .who{word-break:normal;overflow-wrap:anywhere;line-height:1.5}
+#menu .btn{min-height:42px}
+#tabs,header nav{overflow-x:auto;scrollbar-width:thin;max-width:100%}
+#tabs button,header nav button{flex:none;white-space:nowrap}
+#tabs button{min-height:42px}
+#list .row{content-visibility:auto;contain-intrinsic-block-size:auto 58px}
+#list .nm{overflow:hidden}
+#list .nm>*{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+body:has(#menu.open) #toast{visibility:hidden}
+button{touch-action:manipulation}
+@media(min-width:761px) and (max-width:1410px){
+body header nav{order:6;flex:1 0 100%;display:flex;justify-content:safe center;gap:clamp(8px,2vw,28px)}
+body header{gap:8px}
+header .pill.net{display:none}
+}
+@media(max-width:760px){
+body header{flex-wrap:nowrap;justify-content:space-between;padding:calc(9px + env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) 9px max(9px,env(safe-area-inset-left));gap:6px}
+body header nav,body header .logo>div,body header .pill.net{display:none}
+body header .logo img{width:36px;height:36px;margin:0}
+body header .hr{flex:1;justify-content:flex-end;gap:6px;margin:0}
+header .eqs{margin-right:auto;min-width:0;overflow:hidden}
+header #eq{display:block;font-size:clamp(11px,3.45vw,15px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body header .hr #shBtn,body header .hr .skinBtn{display:grid;place-items:center;flex:none;width:38px;height:38px;padding:0;border-radius:13px}
+body header .hr #acctBtn{max-width:30vw;gap:5px;padding:0 8px;height:40px;border-radius:14px;font-size:13px}
+#conn{font-size:11px;padding:5px 7px;flex:none}
+body #toast{top:auto!important;bottom:calc(74px + env(safe-area-inset-bottom))!important;width:max-content;max-width:calc(100vw - 28px);font-size:13px;line-height:1.45;padding:10px 14px}
+body .bnav{grid-template-columns:repeat(5,minmax(0,1fr));padding:4px max(4px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));background:var(--surface,#10101e);backdrop-filter:none;box-shadow:0 -6px 20px #0003}
+body .bnav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;padding:4px 0;font-size:clamp(10px,2.9vw,12px);border-radius:12px;min-width:0}
+#bnav button.on{color:var(--tone,#d5baff);box-shadow:none;background:linear-gradient(145deg,#b299ff26,#ac95ff0c)}
+#bnav svg{width:20px;height:20px;pointer-events:none}
+body main{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+body #tr .go{position:relative;bottom:auto;box-shadow:none}
+#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:8px}
+#tabs button{font-size:12px;padding:6px 2px;min-width:0;border-radius:10px;border:0}
+#tabs button.on{background:#bc98ff1c;color:var(--tone,#d4bbff)}
+#tabs #closeAll{grid-column:1/-1;width:100%;margin:0!important}
+#tbl tr,#lbTbl tr,#best tr{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#tbl td,#best td,#lbTbl td{overflow-wrap:anywhere;min-width:0}
+.modal{padding:10px;backdrop-filter:none}
+.modal .sheet{max-width:100%;max-height:calc(100dvh - 24px - env(safe-area-inset-bottom) - env(safe-area-inset-top));padding:16px;overscroll-behavior:contain}
+body:has(.modal.open,dialog[open]){overflow:hidden}
+}
+@media(max-width:480px){header #conn{font-size:0;gap:0;padding:4px;border:0;background:none}header #conn::before{margin:0}}
+@media(max-width:365px){header #acctBtn .av{display:none}body header .hr #acctBtn{max-width:22vw}}
+@media(prefers-reduced-motion:reduce){.tape div{animation:none}}
+html.still .tape div{animation:none}
 </style></head>
 <body data-v="chart">
 <canvas id="neb" aria-hidden="true"></canvas>
@@ -413,7 +489,7 @@ input[type=range]{width:100%;accent-color:#ff8fb1}
   .bnav button.on{color:var(--ink)}
 }
 </style>
-<div class="bnav" id="bnav"><button data-v="markets">Markets</button><button data-v="lb">Social</button><button data-v="chart" class="on">Chart</button><button data-v="trade">Trade</button><button data-v="pos">Positions</button></div>
+<div class="bnav" id="bnav"><button data-v="markets"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V9m6 9V4m6 14v-7m6 7V6"/></svg>Markets</button><button data-v="lb"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M16 4q7 3 0 7m2 3q4 1 4 6"/></svg>Social</button><button data-v="chart" class="on"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v16h18M6 15l5-6 4 3 6-8"/></svg>Chart</button><button data-v="trade"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>Trade</button><button data-v="pos"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v14H4zM9 6V3h6v3M4 12h16M12 11v3"/></svg>Positions</button></div>
 
 <style>
 .modal{position:fixed;inset:0;background:#000b;backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
@@ -1135,7 +1211,7 @@ document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(
   if(b.dataset.go==='tm')return openTM();
   if(b.dataset.go==='stats'){if(!A())return openModal('mLogin');openModal('mStats');requestAnimationFrame(paintStats)}else if(b.dataset.go==='how')openModal('mHow')};
 $('bnav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v==='lb')return openBoard();setView(b.dataset.v)};
-function setView(v){document.body.dataset.v=v;if((v==='chart'||v==='pos')&&cs)requestAnimationFrame(()=>{setAll()});qa('#bnav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));if(v==='chart'||v==='pos')requestAnimationFrame(()=>chart&&chart.timeScale().scrollToRealTime())}
+function setView(v){if(innerWidth<=760&&document.body.dataset.v!==v)window.scrollTo({top:0,behavior:'instant'});document.body.dataset.v=v;if((v==='chart'||v==='pos')&&cs)requestAnimationFrame(()=>{setAll()});qa('#bnav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));if(v==='chart'){paintBookSoon();paintTradesSoon()}if(v==='chart'||v==='pos')requestAnimationFrame(()=>chart&&chart.timeScale().scrollToRealTime())}
 
 /* ---------- markets ---------- */
 let M={},cur='BTC',filt='all',q='',iv='1m',candles=[],side=1,otype='market',tab='pos';
@@ -1219,6 +1295,22 @@ function renderPins(){
 }
 $('pin').onclick=()=>{if(!M[cur])return;const fav=store.fav||[];store.fav=fav.includes(cur)?fav.filter(n=>n!==cur):[cur,...fav];save();renderList();$('rail').scrollLeft=0};
 $('rail').onclick=e=>{const b=e.target.closest('[data-market]');if(b)select(b.dataset.market)};
+// Keep price paints proportional to visible rows. Trading still processes every tick.
+const visibleQuotes=new Set();
+function paintQuote(row){
+ const m=M[row.dataset.n];if(!m)return;
+ const price=row.querySelector('[data-px]'),change=row.querySelector('[data-ch]');
+ const p=fmtP(m.px),c=chg(m),label=pct(c);
+ if(price.textContent!==p)price.textContent=p;
+ if(change.textContent!==label)change.textContent=label;
+ change.classList.toggle('up',c>=0);change.classList.toggle('dn',c<0);
+}
+const quotesObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+ for(const e of entries){
+  if(e.isIntersecting&&e.target.isConnected){visibleQuotes.add(e.target);paintQuote(e.target)}
+  else visibleQuotes.delete(e.target);
+ }
+},{rootMargin:'160px'}):null;
 function renderList(){
   renderPins();
   const favs=store.fav||[],all=Object.keys(M).length;
@@ -1227,6 +1319,10 @@ function renderList(){
   $('list').innerHTML=L.length?L.map(m=>{const c=chg(m);
     return `<div class="row${m.name===cur?' on':''}" data-n="${esc(m.name)}" role="button" tabindex="0"><button class="fav${favs.includes(m.name)?' on':''}" data-fav="${esc(m.name)}" aria-label="Favourite">★</button>${badgeHTML(m)}<div class="nm"><b>${esc(m.short)}-USD</b><small>${sub(m)}</small></div><div class="pr"><span class="p num" data-px="${esc(m.name)}">${fmtP(m.px)}</span><span class="chp num ${c>=0?'up':'dn'}" data-ch="${esc(m.name)}">${pct(c)}</span></div></div>`}).join('')
     :(filt==='fav'?'<p class="empty">Tap ★ on a market to pin it here.</p>':'<p class="empty">No markets match.</p>');
+  quotesObserver?.disconnect();visibleQuotes.clear();
+  for(const row of $('list').querySelectorAll('.row[data-n]')){
+    if(quotesObserver)quotesObserver.observe(row);else visibleQuotes.add(row);
+  }
   hydrateBadges($('list'));
   $('tape').innerHTML=[0,1].map(()=>byVol().slice(0,30).map(m=>{const c=chg(m);return `<span><b>${esc(m.short)}</b><span class="num" data-px="${esc(m.name)}" style="margin:0">${fmtP(m.px)}</span> <span class="num ${c>=0?'up':'dn'}" data-ch="${esc(m.name)}" style="margin:0 0 0 6px">${pct(c)}</span></span>`}).join('')).join('');
 }
@@ -1289,6 +1385,7 @@ async function loadBook(){const c=cur;try{const r=await post({type:'l2Book',coin
 const paintBookSoon=()=>{if(!bookRaf)bookRaf=requestAnimationFrame(()=>{bookRaf=0;paintBook()})};
 const paintTradesSoon=()=>{if(!trRaf)trRaf=requestAnimationFrame(()=>{trRaf=0;paintTrades()})};
 function paintBook(){
+  if(innerWidth<=760&&['markets','trade','pos'].includes(document.body.dataset.v))return;
   if(!book){$('asks').innerHTML=$('bids').innerHTML='<p class="empty">Loading…</p>';$('sprPx').textContent='—';$('sprPct').textContent='';return}
   const N=innerWidth<=1400?8:11,asks=book[1].slice(0,N),bids=book[0].slice(0,N);
   let ca=0,cb=0;const aT=asks.map(l=>ca+=+l.sz),bT=bids.map(l=>cb+=+l.sz),mx=Math.max(ca,cb)||1;
@@ -1298,6 +1395,7 @@ function paintBook(){
   if(asks[0]&&bids[0]){const a=+asks[0].px,b=+bids[0].px;$('sprPx').textContent=fmtP((a+b)/2);$('sprPct').textContent='Spread '+((a-b)/((a+b)/2)*100).toFixed(3)+'%'}
 }
 function paintTrades(){
+  if(innerWidth<=760&&['markets','trade','pos'].includes(document.body.dataset.v))return;
   $('trades').innerHTML=tradesL.length?tradesL.slice(0,innerWidth<=1400?16:22).map(t=>`<div class="lv ${t.side==='B'?'b':'a'}"><span class="num">${fmtP(+t.px)}</span><span class="num">${szf(+t.sz)}</span><span class="num mute">${new Date(t.time).toTimeString().slice(0,8)}</span></div>`).join(''):'<p class="empty">Waiting for trades…</p>';
 }
 qa('#asks,#bids').forEach(el=>el.onclick=e=>{const r=e.target.closest('[data-p]');if(!r)return;setOtype('limit');$('lim').value=r.dataset.p;calc();if(innerWidth<=760)setView('trade')});
@@ -1394,8 +1492,9 @@ const pnlOf=p=>{const m=M[p.m];return m?Math.min(rawPnl(p,m.px),p.col*MAXWIN):0}
 const equity=a=>a.bal+a.pos.reduce((s,p)=>s+p.col+pnlOf(p),0)+a.ord.reduce((s,o)=>s+o.col+o.fee,0);
 let raf=0;
 function tick(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
-  qa('[data-px]').forEach(el=>{const m=M[el.dataset.px];if(m){const next=fmtP(m.px);if(el.textContent!==next)el.textContent=next}});
-  qa('[data-ch]').forEach(el=>{const m=M[el.dataset.ch];if(m){const c=chg(m),next=pct(c);if(el.textContent===next&&el.classList.contains(c>=0?'up':'dn'))return;el.textContent=next;el.classList.toggle('up',c>=0);el.classList.toggle('dn',c<0)}});
+  visibleQuotes.forEach(paintQuote);
+  qa('#pins [data-px],#tape [data-px],#hTick [data-px]').forEach(el=>{const m=M[el.dataset.px];if(m){const next=fmtP(m.px);if(el.textContent!==next)el.textContent=next}});
+  qa('#pins [data-ch],#tape [data-ch],#hTick [data-ch]').forEach(el=>{const m=M[el.dataset.ch];if(m){const c=chg(m),next=pct(c);if(el.textContent===next&&el.classList.contains(c>=0?'up':'dn'))return;el.textContent=next;el.classList.toggle('up',c>=0);el.classList.toggle('dn',c<0)}});
   hdr();const m=M[cur],l=candles[candles.length-1];
   if(m&&l&&loadedFor===cur+'|'+iv){l.c=m.px;l.h=Math.max(l.h,m.px);l.l=Math.min(l.l,m.px);updLast()}
   engine();syncLines();calc();renderTbl();if(duelCtx)paintDuelBar();{const a=A(),k=a?a.pos.map(p=>p.m).concat(a.ord.map(o=>o.m)).join():'';if(k!==tick.k){tick.k=k;resubBbo()}}if($('mPos').classList.contains('open'))paintManage();})}
@@ -1463,7 +1562,7 @@ function renderTbl(force){
   const nm=k=>esc(M[k]?.short||k.split(':').pop());
   if(tab==='pos')$('tbl').innerHTML=a.pos.length?`<table><tr><th>Market</th><th>Size</th><th>Entry</th><th>Mark</th><th>Liq.</th><th>TP / SL</th><th>PnL (ROE)</th><th></th></tr>${a.pos.map(p=>{const pl=pnlOf(p);
       return `<tr><td><b>${nm(p.m)}</b> <span class="tag ${p.s>0?'up':'dn'}">${p.s>0?'Long':'Short'} ${lx(p.lev)}</span>${p.seal?`<br><span class="sltag" title="Sealed receipt: ${p.seal}">${LOCKI}Sealed · ${p.seal.slice(0,10)}</span>`:''}</td><td class="num">${usd(p.col*p.lev)}</td><td class="num">${fmtP(p.entry)}</td><td class="num" data-mk="${p.id}">${fmtP(M[p.m]?.px)}</td><td class="num dn">${fmtP(p.liq)}</td><td class="num mute">${p.tp?fmtP(p.tp):'—'} / ${p.sl?fmtP(p.sl):'—'}</td><td class="num ${pl>=0?'up':'dn'}" data-pl="${p.id}">${sgnUsd(pl)} (${pct(pl/p.col*100)})</td><td><div class="acts"><button class="x" data-share="p:${p.id}">Share</button><button class="x" data-manage="${p.id}">Manage</button><button class="x cl" data-close="${p.id}">Close</button></div></td></tr>`}).join('')}</table>`
-    :'<p class="empty">No open positions. Pick a market, size a trade on the right, and go.</p>';
+    :'<p class="empty">No open positions. Choose a market and open a paper trade.</p>';
   else if(tab==='ord')$('tbl').innerHTML=a.ord.length?`<table><tr><th>Market</th><th>Limit price</th><th>Mark</th><th>Collateral</th><th>Size</th><th></th></tr>${a.ord.map(o=>`<tr><td><b>${nm(o.m)}</b> <span class="tag ${o.s>0?'up':'dn'}">${o.s>0?'Buy':'Sell'} ${o.lev}x</span></td><td class="num">${fmtP(o.px)}</td><td class="num" data-om="${o.id}">${fmtP(M[o.m]?.px)}</td><td class="num">${usd(o.col)}</td><td class="num">${usd(o.col*o.lev)}</td><td><div class="acts"><button class="x cl" data-cancel="${o.id}">Cancel</button></div></td></tr>`).join('')}</table>`
     :'<p class="empty">No open limit orders. Switch to Limit in the order panel, or click a price in the order book.</p>';
   else $('tbl').innerHTML=a.hist.length?`<table><tr><th>Market</th><th>Entry</th><th>Exit</th><th>Result</th><th>PnL (ROE)</th><th>Closed</th><th></th></tr>${a.hist.slice(0,100).map(h=>`<tr><td><b>${nm(h.m)}</b> <span class="tag ${h.s>0?'up':'dn'}">${h.s>0?'Long':'Short'} ${lx(h.lev)}</span>${h.seal?`<br><button class="sltag ok" data-verify="${h.id}">✓ Revealed · verify receipt</button>`:''}</td><td class="num">${fmtP(h.entry)}</td><td class="num">${fmtP(h.exit)}</td><td>${WHY[h.why]||'Closed'}${h.part?' ('+Math.round(h.part*100)+'%)':''}</td><td class="num ${h.pnl>=0?'up':'dn'}">${sgnUsd(h.pnl)} (${pct(h.pnl/h.col*100)})</td><td class="num mute">${new Date(h.t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td><div class="acts"><button class="x" data-share="h:${h.id}">Share</button></div></td></tr>`).join('')}</table>`
