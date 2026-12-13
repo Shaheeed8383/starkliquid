@@ -19,3 +19,18 @@ test('Local preview respects conditional writes',async()=>{
  assert.equal((await st.setJSON('a',2,{onlyIfNew:true})).modified,false);
  assert.equal(await st.get('a'),1);
 });
+test('Chart library is local and ships with its license',()=>{
+ const app=readFileSync('public/index.html','utf8');
+ assert.match(app,/src="\/vendor\/charts-4\.1\.3\.js"/);
+ for(const file of ['charts-4.1.3.js','charts-LICENSE.txt','charts-NOTICE.txt'])assert.ok(existsSync('public/vendor/'+file));
+});
+test('Separate handles share the same named preview store',async()=>{
+ const st=getStore({name:'preview'});
+ await st.setJSON('user',{id:42});
+ assert.equal((await getStore({name:'preview'}).get('user')).id,42);
+});
+test('PnL shares follow the current deployment',()=>{
+ const html=readFileSync('public/index.html','utf8');
+ assert.ok(html.includes('SITE=location.host'));
+ assert.ok(html.includes('encodeURIComponent(location.origin)'));
+});

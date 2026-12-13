@@ -1,6 +1,7 @@
 import {randomBytes} from 'node:crypto';
 const stores=new Map();
-export function getStore(name){
+export function getStore(config){
+const name=typeof config==='string'?config:config.name;
 if(!stores.has(name))stores.set(name,new Map());
 const m=stores.get(name);
 return {
@@ -11,4 +12,5 @@ const etag=randomBytes(10).toString('hex');m.set(k,{data:structuredClone(data),e
 async delete(k){m.delete(k)},
 async *list(){yield {blobs:[...m.keys()].map(key=>({key}))}}
 }}
+
 

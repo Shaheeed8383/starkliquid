@@ -6,7 +6,7 @@
     "build:privy": "esbuild src/privy-bridge.jsx --bundle --minify --splitting --format=esm --target=es2020 --define:process.env.NODE_ENV='\"production\"' --outdir=public/privy --entry-names=bridge --chunk-names=c-[hash]",
     "dev": "node scripts/preview.mjs",
     "launch": "node scripts/preview.mjs --launch",
-    "test": "node --test scripts/check.test.mjs"
+    "test": "node --test scripts/check.test.mjs scripts/api.test.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.13",

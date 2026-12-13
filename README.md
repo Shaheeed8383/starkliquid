@@ -28,3 +28,13 @@ The preview uses the real API handler with a temporary in-memory replacement for
 The local baseline came from the supplied archive and subsequent UI work. It has independent history. The private GitHub repo is configured for fetching. It has not been synced. Pushes are disabled locally. After authentication, fetch and compare with origin/main before integrating on a separate branch. Preserve upstream history. Never force-push the baseline. The handoff reports that main auto-deploys to Netlify.
 
 On this Windows workspace, use .\git-local.cmd status if Git is missing from PATH. The portable Git installation is local only. A source ZIP needs its own Git installation.
+
+## Release preparation
+
+Run node scripts/package-release.mjs from a clean Git checkout to create both releases under dist. Requires Node 24+, Git and a tar command with ZIP support, such as Windows tar. This only creates files and runs tests.
+
+- Coming-Soon/starkliquid-project.zip matches the original archive-based build. It contains a static opening page and no function code. Use only if you intend to take the trading API and scheduled job offline on that site.
+- Coming-Soon/static-only.zip contains just the static page and routing rule for a separate static host.
+- Full-App/starkliquid-project.zip contains public, Netlify functions, contracts, Privy source and package files for the archive-based build.
+
+Never mix the two identically named archives. Validate the dashboard build settings and active Git branch against docs/original-readme.md before choosing one. Keep a prior deployment available for rollback. Use an isolated staging environment with separate data, scheduled jobs disabled and no signer for authentication tests. Do not use a production account for automated testing.
