@@ -38,3 +38,9 @@ Run node scripts/package-release.mjs from a clean Git checkout to create both re
 - Full-App/starkliquid-project.zip contains public, Netlify functions, contracts, Privy source and package files for the archive-based build.
 
 Never mix the two identically named archives. Validate the dashboard build settings and active Git branch against docs/original-readme.md before choosing one. Keep a prior deployment available for rollback. Use an isolated staging environment with separate data, scheduled jobs disabled and no signer for authentication tests. Do not use a production account for automated testing.
+
+## Interactive teaser
+
+The coming-soon page now includes one standalone promotional script. After editing that script, run node scripts/refresh-teaser-hash.mjs and npm test. Do not enable unrestricted inline scripts. The teaser uses no account, PWA, storage or trading code.
+
+Shadow names and tags are random promotional artwork. They are not reserved or associated with a trading account. The optional video button uses the browser recorder. PNG is available independently. Share on X opens a composer with text and the deployed HTTPS origin. Visitors attach the saved artwork manually. The sealed-trade example hashes fixed sample data locally. No proof is recorded on Starknet.

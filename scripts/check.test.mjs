@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
@@ -5,7 +6,14 @@ import {getStore} from './memory.mjs';
 test('Launch page stays separate from the PWA',()=>{
  const page=readFileSync('coming-soon/index.html','utf8');
  assert.match(page,/Launching soon/i);
- assert.doesNotMatch(page,/<script|<form|<button|rel="manifest"/i);
+ assert.doesNotMatch(page,/<script\s|<form|rel="manifest"|SLPrivy|serviceWorker|localStorage|fetch\(|WebSocket|\/api\//i);
+ const blocks=[...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+ assert.equal(blocks.length,1);
+ const js=blocks[0][1].replace(/\r\n/g,'\n');
+ const hash=createHash('sha256').update(js).digest('base64');
+ assert.ok(page.includes("script-src 'sha256-"+hash+"'"));
+ assert.ok(page.includes('PROMO CARD') && page.includes('SIMULATION'));
+ assert.ok(page.includes('https://x.com/intent/tweet'));
  assert.match(page,/Starknet Sepolia/);
 });
 test('Application and bundled assets are present',()=>{
