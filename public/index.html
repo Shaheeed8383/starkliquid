@@ -2703,5 +2703,40 @@ $('video').onclick=async()=>{
 };
 panel.querySelectorAll('.exit').forEach(btn=>btn.onclick=()=>btn.closest('dialog').close());
 })();</script>
-</body>
+
+<style>
+/* Solar Flare — keep price direction colors independent of the market name. */
+#list .row .nm b,#center #sym,#tr #trSym,#hero #hTick .htk b,#tape b{
+ font-family:"Arial Black",Arial,Helvetica,sans-serif;font-weight:900;font-style:italic;letter-spacing:-.035em;
+ line-height:1.25;display:block;width:fit-content;max-width:100%;padding-right:.13em;color:#ffc4af
+}
+#tape b{display:inline-block}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+ @media(forced-colors:none){
+ #list .row .nm b,#center #sym,#tr #trSym,#hero #hTick .htk b,#tape b{
+ background-image:linear-gradient(110deg,#ffe3a3,#ff997e 36%,#f68fbc 62%,#ad9aff);
+ background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent
+ }
+ }
+}
+#list .row .nm{min-width:0;grid-template-columns:minmax(0,1fr)}
+#list .row .nm b{font-size:15px;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+#list .row .pr .p,#center #px,#tr #trPx,#hero #hTick [data-px],#pins [data-px],#tape [data-px]{
+ font-family:"Segoe UI",Inter,Arial,sans-serif;font-style:italic;font-weight:800;font-variant-numeric:lining-nums tabular-nums;
+ letter-spacing:-.025em;line-height:1.25;padding-right:.12em
+}
+#list .row .pr .p{font-size:14px}
+#center #px{font-size:26px;text-shadow:0 0 16px color-mix(in srgb,currentColor 40%,transparent)}
+#center #sym,#tr #trSym{overflow-wrap:anywhere}
+@media(min-width:1181px){
+ body main{grid-template-columns:clamp(280px,21vw,314px) minmax(0,1fr) 340px}
+ #mk #list .row{gap:7px;padding-inline:7px}
+}
+@media(max-width:760px){
+ #center #px{font-size:clamp(16px,4.8vw,21px);white-space:normal}
+ #center #sym{font-size:clamp(17px,5.6vw,23px)}
+ #list .row .nm b{font-size:16px}
+ #list .row .pr .p{font-size:15px}
+}
+</style></body>
 </html>
