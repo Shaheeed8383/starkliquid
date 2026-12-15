@@ -1,0 +1,11 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {transformSync} from 'esbuild';
+const source=readFileSync('src/terminal.js','utf8');
+const code=transformSync(source,{minify:true,target:'es2022',legalComments:'none'}).code;
+const name='terminal-'+createHash('sha256').update(code).digest('hex').slice(0,16)+'.js';
+writeFileSync('public/assets/'+name,code);
+const page=readFileSync('public/terminal.html','utf8');
+if(!/terminal-[a-f0-9]+\.js/.test(page))throw Error('Terminal script reference missing');
+writeFileSync('public/terminal.html',page.replace(/terminal-[a-f0-9]+\.js/,name));
+console.log(name);

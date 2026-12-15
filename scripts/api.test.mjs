@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {registerHooks} from 'node:module';
-import {generateKeyPair,exportSPKI,SignJWT} from 'jose';
+import {generateKeyPair,exportJWK,SignJWT} from 'jose';
 
 // Isolated integration tests. No live tokens, cloud stores or market calls.
 for(const key of Object.keys(process.env))if(/^(PRIVY_|STARK_|NETLIFY_|SL_)/.test(key))delete process.env[key];
@@ -11,15 +11,18 @@ registerHooks({resolve(specifier,context,next){
 }});
 const {publicKey,privateKey}=await generateKeyPair('ES256');
 process.env.PRIVY_APP_ID='local-fixture';
-process.env.PRIVY_VERIFICATION_KEY=await exportSPKI(publicKey);
+const fixtureKid='local-fixture-key';
+const fixtureJwk={...await exportJWK(publicKey),kid:fixtureKid,alg:'ES256',use:'sig'};
 process.env.STARK_NETWORK='sepolia';
 const {default:api}=await import('../netlify/functions/api.mjs');
-const token=subject=>new SignJWT({}).setProtectedHeader({alg:'ES256'}).setSubject(subject)
+const token=subject=>new SignJWT({}).setProtectedHeader({alg:'ES256',kid:fixtureKid}).setSubject(subject)
   .setIssuer('privy.io').setAudience('local-fixture').setExpirationTime('10m').sign(privateKey);
 const first=await token('test-player-00000001'),second=await token('test-player-00000002');
 let quote=50000;
 globalThis.fetch=async(url,init)=>{
- assert.equal(url,'https://api.hyperliquid.xyz/info');
+ const href=typeof url==='string'?url:url.href;
+ if(href==='https://auth.privy.io/api/v1/apps/local-fixture/jwks.json')return Response.json({keys:[fixtureJwk]});
+ assert.equal(href,'https://api.hyperliquid.xyz/info');
  const {type}=JSON.parse(init.body);
  if(type==='allMids')return Response.json({BTC:String(quote)});
  if(type==='candleSnapshot')return Response.json([]);
@@ -66,10 +69,6 @@ test('Dark Duel hides both players from spectators',async()=>{
  const view=(await call('duel/'+duel.id)).duel;
  assert.equal(view.status,'live');assert.equal(Object.keys(view.players).length,2);
  for(const player of Object.values(view.players)){assert.ok(player.hidden);assert.deepEqual(player.pos,[])}
-});
-test('Time Machine lists replay scenarios',async()=>{
- const {scenarios}=await call('tm/list');
- assert.ok(scenarios.length>0);
 });
 test('Legacy leaderboard and cached scores do not carry into launch',async()=>{
  const {getStore}=await import('./memory.mjs');

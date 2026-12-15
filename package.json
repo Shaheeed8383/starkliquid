@@ -6,10 +6,14 @@
     "build:privy": "esbuild src/privy-bridge.jsx --bundle --minify --splitting --format=esm --target=es2020 --define:process.env.NODE_ENV='\"production\"' --outdir=public/privy --entry-names=bridge --chunk-names=c-[hash]",
     "dev": "node scripts/preview.mjs",
     "launch": "node scripts/preview.mjs --launch",
-    "test": "node --test scripts/check.test.mjs scripts/api.test.mjs"
+    "test": "node --test scripts/check.test.mjs scripts/api.test.mjs scripts/shadow.test.mjs",
+    "build:terminal": "node scripts/build-terminal.mjs",
+    "build:home": "node scripts/build-home-products.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.13",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.0",
     "jose": "^6.0.0",
     "starknet": "^10.8.0"
   },

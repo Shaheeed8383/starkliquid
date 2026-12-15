@@ -1,3 +1,5 @@
+// Stark Liquid homepage refresh v2
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 // Network only. Do not store accounts, API responses or market data.
 self.addEventListener('activate', event=>event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',event=>{

@@ -1,0 +1,33 @@
+{
+  "name": "starkliquid",
+  "main": "cloudflare/worker.mjs",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "d1_databases": [
+    {
+      "database_name": "starkliquid-data",
+      "database_id": "c4a5e476-b634-43e3-8624-fe628165c179",
+      "binding": "DB"
+    }
+  ],
+  "vars": {
+    "STARK_NETWORK": "sepolia",
+    "PRIVY_APP_ID": "cmxhzfju3005s0hlew2iqpnw6",
+    "STARK_ACCOUNT_ADDRESS": "0x0252AbC2897D65fDE1817a8074Df6df9E9B91A28D79C18F603e6C69eB9CD7c68"
+  },
+  "triggers": {
+    "crons": [
+      "5 * * * *"
+    ]
+  }
+}

@@ -19,7 +19,7 @@ if(!coming){
   }});
   api=(await import('../netlify/functions/api.mjs')).default;
 }
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.webmanifest':'application/manifest+json','.png':'image/png'};
+const mime={'.jpg':'image/jpeg','.svg':'image/svg+xml','.webp':'image/webp','.html':'text/html; charset=utf-8','.js':'text/javascript','.webmanifest':'application/manifest+json','.png':'image/png'};
 http.createServer(async(req,res)=>{
   try{
     if(req.headers.host!==new URL(origin).host){res.writeHead(403);return res.end()}
