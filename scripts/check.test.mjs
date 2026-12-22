@@ -109,3 +109,14 @@ test('Homepage v3 presents the desk, a demo trade and the testnet receipt',()=>{
  assert.match(home,/No real money/)
  assert.match(readApp(),/query\.get\('symbol'\)|get\(['"]symbol['"]\)/)
 })
+
+test('Homepage demo uses the terminal maths, stays on the page and never contacts our server',async()=>{
+ const src=readFileSync('public/assets/home-demo.js','utf8'),{liqOf,pnlOf,isLiq}=await import('../public/assets/home-demo.js')
+ assert.equal(liqOf(1000,20,1),950);assert.equal(liqOf(1000,20,-1),1050)
+ const p={col:1000,lev:20,side:1,entry:1000,liq:950}
+ assert.ok(Math.abs(pnlOf(p,1010)-200)<1e-9);assert.equal(pnlOf(p,900),-1000);assert.equal(pnlOf(p,9000),25000)
+ assert.equal(isLiq(p,950),true);assert.equal(isLiq(p,951),false)
+ assert.deepEqual([...src.matchAll(/(?:fetch|WebSocket)\('([^']+)'/g)].map(x=>new URL(x[1]).host),['api.hyperliquid.xyz','api.hyperliquid.xyz'])
+ assert.doesNotMatch(src,/localStorage|sessionStorage|\/api\//)
+ assert.match(readFileSync('public/index.html','utf8'),/id="demo"/)
+})

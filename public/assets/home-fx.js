@@ -301,7 +301,7 @@ async function enter(href) {
 }
 function enterLinks() {
   document.addEventListener('click', e => {
-    const a = e.target.closest('.heroActions a,.closing a');
+    const a = e.target.closest('.heroActions a,.closing a,.demoOrder a');
     if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     if (!entering) enter(a.href);
@@ -309,6 +309,7 @@ function enterLinks() {
   addEventListener('pageshow', e => { if (e.persisted) leave() });
 }
 
+import('/assets/home-demo.js?v=e53c1248d1').then(m => m.mountDemo($('#demo'), market, still)).catch(() => { });
 loadMarkets().catch(() => { });
 setInterval(() => { if (!document.hidden) loadMarkets().catch(() => { }) }, 60000);
 if (!still) {

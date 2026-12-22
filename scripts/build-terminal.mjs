@@ -14,3 +14,7 @@ const css=createHash('sha256').update(readFileSync('public/assets/pro-desk.css')
 if(!/pro-desk\.css(\?v=[a-f0-9]+)?"/.test(page))throw Error('Terminal styles reference missing');
 writeFileSync('public/terminal.html',page.replace(/terminal-[a-f0-9]+\.js/,name).replace(/pro-desk\.css(\?v=[a-f0-9]+)?"/,'pro-desk.css?v='+css+'"'));
 console.log(name);
+
+// The same for the home page files.
+const stamp=(file,ref)=>{const v=createHash('sha256').update(readFileSync('public/assets/'+ref)).digest('hex').slice(0,10),text=readFileSync(file,'utf8'),next=text.replace(new RegExp(ref.replace('.','\\.')+'\\?v=[a-f0-9]+'),ref+'?v='+v);if(!text.includes(ref+'?v='))throw Error(ref+' reference missing');writeFileSync(file,next)};
+stamp('public/assets/home-fx.js','home-demo.js');stamp('public/index.html','home-fx.js');stamp('public/index.html','home-v3.css');

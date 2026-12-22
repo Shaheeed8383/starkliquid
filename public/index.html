@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Stark Liquid · Private paper trading"><meta name="twitter:description" content="Free paper trading on live markets, with private daily aliases and receipt proofs."><meta name="twitter:image" content="https://starkliquid.starkliquid.workers.dev/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/home-v3.css?v=91393d0fb3">
+<link rel="stylesheet" href="/assets/home-v3.css?v=a524aae50c">
 </head>
 <body>
 <div class="shell">
@@ -30,7 +30,7 @@
     <div class="eyebrow">Private paper trading desk</div>
     <h1 id="heroTitle">Enter the shadow.<br><em>Leave with a lesson.</em></h1>
     <p class="heroLead">Free paper trading on 370+ live markets. Private by default, with proof on Starknet.</p>
-    <div class="heroActions"><a class="button buttonPrimary" href="/terminal">Enter the terminal <span aria-hidden="true">→</span></a><a class="button buttonOutline" href="/terminal?open=markets&amp;symbol=ETH-USD">Try a demo trade</a></div>
+    <div class="heroActions"><a class="button buttonPrimary" href="/terminal">Enter the terminal <span aria-hidden="true">→</span></a><a class="button buttonOutline" data-demo href="/terminal?open=markets&amp;symbol=ETH-USD">Try a demo trade</a></div>
   </div>
   <div class="heroArt">
     <div class="archFrame"><img src="/assets/shadow-mask.webp" width="1536" height="1024" alt="A dark hooded mask framed by a soft violet light" fetchpriority="high"></div>
@@ -51,8 +51,8 @@
 </section>
 
 <section class="desk section" aria-labelledby="deskTitle">
-  <div class="centerIntro"><span class="sectionLabel">The desk</span><h2 id="deskTitle">A professional terminal,<br><em>with nothing at stake.</em></h2><p>Live prices, real order types and honest liquidation maths. Every decision is practice; every closed trade leaves a receipt.</p></div>
-  <div class="terminalShot" role="group" aria-label="Static preview of the Stark Liquid paper trading terminal"><div class="terminalWindow"><div class="terminalBar"><span class="windowDots"><i></i><i></i><i></i></span><span>STARK LIQUID / MARKETS</span><span class="terminalStatus">PAPER</span></div><div class="terminalBody"><div class="marketRail"><b>MARKETS</b><span class="activeMarket"><i>₿</i> BTC-USD <small>CRYPTO</small></span><span><i>Ξ</i> ETH-USD <small>CRYPTO</small></span><span><i>◎</i> SOL-USD <small>CRYPTO</small></span><span><i>◫</i> SPX-USD <small>INDEX</small></span></div><div class="chartPanel"><div class="chartTop"><div><small>SELECTED MARKET</small><strong>BTC-USD</strong></div><div><small>MARK PRICE</small><strong class="chartPrice">Live feed</strong></div></div><svg class="chartSvg" viewBox="0 0 760 300" preserveAspectRatio="none" aria-hidden="true"><path class="chartGrid" d="M0 55H760M0 115H760M0 175H760M0 235H760M95 0V300M190 0V300M285 0V300M380 0V300M475 0V300M570 0V300M665 0V300"></path><path class="chartLine" d="M0 244 L32 224 L55 237 L91 209 L117 216 L145 176 L179 189 L211 156 L239 172 L270 134 L306 150 L338 118 L366 130 L397 102 L431 117 L463 82 L492 95 L522 64 L555 80 L583 50 L618 68 L644 41 L676 54 L706 27 L730 43 L760 22"></path></svg><div class="chartTimes"><span>Market data</span><span>Practice account</span><span>Paper trading</span></div></div><div class="orderRail"><b>ORDER</b><span>Market</span><div></div><span>Position size</span><div></div><button type="button" tabindex="-1">Long</button><span>Virtual funds only</span></div></div></div><div class="shotCaption"><span>STATIC TERMINAL PREVIEW</span><a href="/terminal?open=markets">Explore markets <span aria-hidden="true">↗</span></a></div></div>
+  <div class="centerIntro"><span class="sectionLabel">The desk</span><h2 id="deskTitle">A professional terminal,<br><em>with nothing at stake.</em></h2><p>This chart is live. Press Long or Short and watch your practice profit move. No account needed.</p></div>
+  <div class="terminalShot" id="demo" role="region" aria-label="Try a practice trade on live prices"><p class="demoWait">Loading live prices… <a href="/terminal?open=markets">Open the terminal</a></p></div>
 </section>
 
 <section class="features section" aria-label="Stark Liquid features">
@@ -83,7 +83,7 @@ fetch('/api/public/stats',{headers:{accept:'application/json'}}).then(response=>
   document.querySelector('[data-stat="receiptsAnchored"]').textContent=Number(data.receiptsAnchored).toLocaleString();
   document.querySelector('#platformStats').hidden=false;
 }).catch(()=>{document.querySelector('#platformStats').hidden=true});
-import('/assets/home-fx.js').catch(()=>{});
+import('/assets/home-fx.js?v=a34177c3ae').catch(()=>{});
 </script>
 </body>
 </html>

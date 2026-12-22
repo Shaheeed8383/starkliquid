@@ -45,3 +45,11 @@ Real Hyperliquid data with this build, Safari/iOS, closing a trade, History and 
 - Leverage above 100× is refused with a message unless the Degen challenge is already on.
 - Voice uses the browser's own speech recognition, is off until the trader agrees to a short notice, and can be turned off again. Some browsers send audio to their own servers. Stark Liquid never receives or stores it. Where voice is missing, typing still works.
 - Tests: `scripts/command.test.mjs`. Voice was tested with a simulated microphone only, not with a real one.
+
+## Live demo on the home page (22 December 2026)
+
+- The still terminal drawing is replaced by `public/assets/home-demo.js`: real one-minute candles and live prices for BTC, ETH, SOL and HYPE from Hyperliquid.
+- Visitors can open one practice long or short with $1,000 at 10x to 100x before signing up. It uses the terminal's liquidation, fee and profit rules.
+- The trade exists only on the page. Nothing is sent to Stark Liquid or saved. "Try a demo trade" at the top now scrolls here; if prices cannot load, that link opens the terminal as before.
+- Orders and closing pause when prices stop. Coming back to the tab checks whether the trade would have been liquidated meanwhile.
+- Home page styles and scripts now get a new address with each change (`npm run build:terminal`).
