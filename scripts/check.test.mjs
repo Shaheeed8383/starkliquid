@@ -170,3 +170,11 @@ test('Public pages have no placeholders and the stats list matches the count',()
  assert.match(readFileSync('public/stats.html','utf8'),/s\.latestAnchors/)
  for(const f of ['netlify/functions/api.mjs','cloudflare/api-bundle.mjs'])assert.match(readFileSync(f,'utf8'),/latestAnchors: ?recent\.sort/)
 })
+
+test('Phones: taps reach Exit, swipes scroll, and the order sheet can always be closed',()=>{
+ const app=readFileSync('src/terminal.js','utf8'),css=readFileSync('public/assets/pro-desk.css','utf8')
+ assert.match(app,/handleScroll:\{vertTouchDrag:false\}/);assert.match(app,/Back to chart/)
+ assert.doesNotMatch(app,/dy<0&&!document\.body\.classList\.contains\('fullOrder'\)/)
+ assert.match(css,/#pullLines,#priceGlow[^{]*\{pointer-events:none!important\}/);assert.match(css,/--sheet-top/)
+ assert.match(readFileSync('src/chart-lines.js','utf8'),/e\.pointerType==='touch'&&!e\.held/)
+})

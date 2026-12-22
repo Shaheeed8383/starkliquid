@@ -1,7 +1,7 @@
 /* ---------- pull take profit and stop loss on the chart ----------
    Handles sit on the chart for open trades and for the order being prepared. Letting go saves
    through the same TP / SL request as the Manage window, with the same limits. */
-const pull={box:null,line:null,zone:null,els:new Map(),drag:null,saving:new Map(),raf:0,last:''};
+const pull={hold:0,touch:null,box:null,line:null,zone:null,els:new Map(),drag:null,saving:new Map(),raf:0,last:''};
 function pullMount(){
  if(pull.box||!chart)return;
  const box=pull.box=document.createElement('div');box.id='pullLines';box.innerHTML='<i class="pullZone" hidden></i><i class="pullLine" hidden></i>';$('chart').append(box);
@@ -9,6 +9,7 @@ function pullMount(){
  box.addEventListener('pointerdown',pullStart);box.addEventListener('pointermove',pullMove);box.addEventListener('pointerup',e=>pullEnd(e,true));box.addEventListener('pointercancel',e=>pullEnd(e,false));
  box.addEventListener('click',e=>{const x=e.target.closest('[data-off]');if(x){e.stopPropagation();pullSave(x.parentNode.handle,null)}});
  box.addEventListener('keydown',pullKey);
+ box.addEventListener('touchmove',e=>{if(pull.drag)e.preventDefault()},{passive:false});box.addEventListener('contextmenu',e=>{if(e.target.closest('.pull'))e.preventDefault()});
 }
 const pullPnl=(h,px)=>Math.max(-h.col,Math.min(h.col*h.lev*(px/h.entry-1)*h.s,h.col*MAXWIN));
 /* What can be pulled right now. price is null until one is set; the handle then waits on the entry line. */
@@ -67,14 +68,22 @@ function pullShow(h){
 }
 function pullStart(e){
  const el=e.target.closest('.pull');if(!el||e.button||e.target.closest('[data-off]')||pull.drag)return;
- e.preventDefault();e.stopPropagation();
+ if(e.pointerType!=='touch')e.preventDefault();e.stopPropagation();
  if(feedIsStale&&!el.handle.draft)return toast('Live prices are reconnecting. Try again in a moment.');
  if(busy)return toast('One moment…');
- el.setPointerCapture(e.pointerId);const b=$('chart').getBoundingClientRect(),y=cs.priceToCoordinate(el.handle.price||el.handle.entry)??e.clientY-b.top;
+ // Fingers must rest on a tag before it moves, so scrolling past never changes a stop loss.
+ if(e.pointerType==='touch'&&!e.held){
+  pullLetGo();pull.touch={id:e.pointerId,x:e.clientX,y:e.clientY,el};
+  const {pointerId,clientX,clientY}=e;pull.hold=setTimeout(()=>{pull.hold=0;if(!pull.touch||!el.isConnected)return;pull.touch=null;pullStart({held:true,target:el,button:0,pointerId,clientX,clientY,preventDefault(){},stopPropagation(){}});if(store.haptics)navigator.vibrate?.(12)},280);
+  return;
+ }
+ try{el.setPointerCapture(e.pointerId)}catch{}const b=$('chart').getBoundingClientRect(),y=cs.priceToCoordinate(el.handle.price||el.handle.entry)??e.clientY-b.top;
  pull.drag={el,h:{...el.handle},was:el.handle.price,y0:e.clientY,off:y-(e.clientY-b.top),moved:false,id:e.pointerId};
  el.classList.add('held');
 }
+function pullLetGo(){clearTimeout(pull.hold);pull.hold=0;pull.touch=null}
 function pullMove(e){
+ if(pull.touch&&e.pointerId===pull.touch.id&&Math.hypot(e.clientX-pull.touch.x,e.clientY-pull.touch.y)>8)pullLetGo();
  const d=pull.drag;if(!d||e.pointerId!==d.id)return;e.preventDefault();
  if(!d.moved&&Math.abs(e.clientY-d.y0)<4)return;d.moved=true;
  const b=$('chart').getBoundingClientRect(),H=b.height-chart.timeScale().height(),y=Math.min(H-2,Math.max(2,e.clientY-b.top+d.off)),raw=cs.coordinateToPrice(y);if(!(raw>0))return;
@@ -82,6 +91,7 @@ function pullMove(e){
 }
 function pullDrop(){const d=pull.drag;pull.drag=null;d?.el.classList.remove('held');pull.line.hidden=pull.zone.hidden=true;return d}
 function pullEnd(e,keep){
+ if(pull.touch&&e.pointerId===pull.touch.id){const h=pull.touch.el.handle;pullLetGo();if(keep&&h)toast(`Hold the ${h.kind==='tp'?'TP':'SL'} tag, then drag to ${h.price?'move':'set'} it`);return}
  const d=pull.drag;if(!d||e.pointerId!==d.id)return;pullDrop();
  if(!d.moved){pullSync();if(keep)toast(d.was?'Drag this line to move it':`Drag up or down to set ${d.h.kind==='tp'?'take profit':'stop loss'}`);return}
  if(keep)pullSave(d.h,d.h.price);else pullSync();

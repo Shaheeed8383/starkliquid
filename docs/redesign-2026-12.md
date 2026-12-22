@@ -100,3 +100,11 @@ Real Hyperliquid data with this build, Safari/iOS, closing a trade, History and 
 - About, Stats and Receipt pages share `public/assets/page.css` and match the home page. The empty builder, email and X boxes are gone from About.
 - `/api/public/stats` also returns `latestAnchors` (the last ten confirmed batches on any network), so the Stats list agrees with the receipt count. `latestMainnetAnchors` is unchanged.
 - Phones: the terminal page now grows with its content. On short screens an open position, and its Close button, used to be cut off.
+
+## Phone fixes (22 December 2026)
+
+- The Exit button on the chart did nothing on phones because an invisible drawing layer caught the taps.
+- The full order sheet opened on any upward swipe, and its close button sat under the top bar. It now opens only from its buttons, starts below the bar, keeps "Back to chart" in view and closes after an order opens.
+- Swiping up or down on the chart scrolls the page. Take profit and stop loss tags need a short hold on touch screens before they move. Scrolling past the leverage bar no longer changes it.
+- The stale price warning sits above the order bar on phones, so it covers no controls.
+- Test with real touch gestures: tap, swipe and hold, not only mouse clicks.

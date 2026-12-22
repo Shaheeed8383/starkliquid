@@ -567,7 +567,8 @@ function initChart(){
 let chartHidden=false;
 if(LC&&'ResizeObserver' in window){new ResizeObserver(es=>{const r=es[0].contentRect;const hid=r.width<2||r.height<2;if(chartHidden&&!hid)requestAnimationFrame(()=>{setAll();legend(null)});chartHidden=hid}).observe($('chart'))}
 if(LC){
-  chart=LC.createChart($('chart'),{autoSize:true,
+  chart=LC.createChart($('chart'),{autoSize:true,handleScroll:{vertTouchDrag:false},// swiping up or down on the chart scrolls the page
+   
     layout:{background:{type:'solid',color:'#070709'},textColor:'#8e879c',fontSize:10,fontFamily:'JetBrains Mono,Consolas,monospace'},
     grid:{vertLines:{color:'rgba(236,232,242,.05)'},horzLines:{color:'rgba(236,232,242,.05)'}},
     rightPriceScale:{borderColor:'rgba(236,232,242,.08)'},
@@ -791,6 +792,8 @@ $('riskChallenge').onchange=e=>{const enabled=e.target.checked;if(enabled&&!wind
   qa('#levp .challengeOnly').forEach(b=>b.hidden=!enabled);if(!enabled&&+$('lev').value>max)$('lev').value=String(max);calc()};
 $('tpsl').onchange=()=>{$('tpslWrap').hidden=!$('tpsl').checked;calc()};
 ['lev','col','lim','tp','sl'].forEach(id=>$(id).addEventListener('input',calc));
+// A swipe that starts on the leverage bar scrolls the page, so put the leverage back.
+{let was=null;$('lev').addEventListener('pointerdown',e=>{was=e.pointerType==='touch'?$('lev').value:null},true);$('lev').addEventListener('pointercancel',()=>{if(was!==null&&$('lev').value!==was){$('lev').value=was;calc()}was=null})}
 function ticket(){
   const m=M[cur],a=A(),col=+$('col').value||0,lev=Math.max(1,Math.min(+$('lev').max||100,+$('lev').value|0));
   if(!m)return null;
@@ -1303,8 +1306,8 @@ function applyServer(acc){
   if(prev.hist){newH.slice(0,3).forEach(h=>{const s=M[h.m]?.short||h.m.split(':').pop();beep(h.why==='liq'?'liq':h.pnl>=0?'win':'loss');
     toast(h.why==='liq'?`${s} ${lx(h.lev)} liquidated: ${usd(h.pnl)}`:`${WHY[h.why]||'Closed'}${h.part?' '+Math.round(h.part*100)+'%':''} ${s}: ${sgnUsd(h.pnl)}`)});
     if(newP.length&&!newH.length){newP[0].seal?sfx?.play('seal'):beep('open');confirmFill(newP[0]);
-     // On phones, bring the new position and its Close button above the order bar.
-     if(innerWidth<=767&&document.body.dataset.v==='trade')setTimeout(()=>{const card=document.querySelector('#tbl .acts');if(card&&!document.body.classList.contains('fullOrder'))scrollBy({top:Math.max(0,card.getBoundingClientRect().bottom+150-innerHeight),behavior:fxStill()?'auto':'smooth'})},500)}
+     // The full order sheet closes by itself, so the chart and the Exit button are in view.
+     if(document.body.classList.contains('fullOrder'))$('orderFold').click()}
     if(!newH.some(h=>h.why==='liq'))sealMoment(newH.find(h=>h.seal&&!h.part))}
   if(prev.hist){if(newH.some(h=>h.why==='liq'))liqFx(newH.filter(h=>h.why==='liq'));else if(newH.some(h=>h.why==='tp'||h.why==='cap'||(h.pnl>0&&h.pnl>=h.col)))confetti()}
   paintAcct();lineKey='-';tblKey='';tick();renderTbl(true);if($('mPos').classList.contains('open'))paintManage();
@@ -1938,13 +1941,14 @@ new MutationObserver(alignLens).observe($('bnav'),{attributes:true,subtree:true,
 alignLens();
 $('orderFold').onclick=()=>{
  const full=document.body.classList.toggle('fullOrder');
- $('orderFold').innerHTML=full?'Give chart more room <span>↓</span>':'Expand order ticket <span>↑</span>';
- $('orderFold').setAttribute('aria-label',full?'Collapse order ticket and give the chart more room':'Expand order ticket for more settings');
+ if(full){const bar=document.querySelector('header');$('tr').style.setProperty('--sheet-top',Math.max(0,Math.round(bar?.getBoundingClientRect().bottom||0))+'px');$('tr').scrollTop=0}
+ $('orderFold').innerHTML=full?'<span aria-hidden="true">↓</span> Back to chart':'Expand order ticket <span>↑</span>';
+ $('orderFold').setAttribute('aria-label',full?'Back to chart':'Expand order ticket for more settings');
  $('orderFold').setAttribute('aria-expanded',full)
 };
 let chartSwipeStart=null;
 const tradeSwipeStart=e=>{if(innerWidth>760||document.body.dataset.v!=='trade'||e.touches?.length!==1)return;const t=e.touches[0];chartSwipeStart={x:t.clientX,y:t.clientY};};
-const tradeSwipeEnd=e=>{if(!chartSwipeStart||innerWidth>760||document.body.dataset.v!=='trade')return;const t=e.changedTouches?.[0],start=chartSwipeStart;chartSwipeStart=null;if(!t)return;const dx=t.clientX-start.x,dy=t.clientY-start.y;if(Math.abs(dx)>45||Math.abs(dy)<55)return;if(dy<0&&!document.body.classList.contains('fullOrder')){$('orderFold').click();$('tr').scrollTop=0}else if(dy>0&&document.body.classList.contains('fullOrder'))$('orderFold').click()};
+const tradeSwipeEnd=e=>{if(!chartSwipeStart||innerWidth>760||document.body.dataset.v!=='trade')return;const t=e.changedTouches?.[0],start=chartSwipeStart;chartSwipeStart=null;if(!t)return;const dx=t.clientX-start.x,dy=t.clientY-start.y;if(Math.abs(dx)>45||Math.abs(dy)<55)return;if(dy>0&&document.body.classList.contains('fullOrder'))$('orderFold').click()};
 $('center').addEventListener('touchstart',tradeSwipeStart,{capture:true,passive:true});
 $('center').addEventListener('touchend',tradeSwipeEnd,{capture:true,passive:true});
 $('vibeLabel').hidden=!navigator.vibrate;

@@ -960,3 +960,25 @@ to{opacity:1;transform:none}
 :is(html,#sl) #tbl .acts{width:100%}
 :is(html,#sl) #tbl td:last-child:has(.acts){display:block;width:100%}
 }
+/* Phones: the order sheet starts below the top bar and always shows a way back to the chart */
+@media(max-width:767px){
+ :is(html,#sl) body.fullOrder[data-v=trade] #tr{top:var(--sheet-top,56px)!important;max-height:none!important;padding-top:0!important;border-radius:0;overscroll-behavior:contain}
+:is(html,#sl) body.fullOrder[data-v=trade] #tr #orderFold{position:sticky!important;top:0;z-index:12;width:calc(100% + 36px);min-height:52px;margin:0 -18px 4px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--panel)!important;color:var(--ink)!important;font:500 15px Inter,Arial,sans-serif;text-align:left}
+:is(html,#sl) #orderFold span{display:inline-block;margin-right:6px;color:#cdbdf2}
+:is(html,#sl) #pullLines .pull{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:is(html,#sl) #chartQuickExits .chartExit{min-height:40px;padding-inline:14px}
+:is(html,#sl) body[data-v=trade] #chart{touch-action:pan-y}
+:is(html,#sl) #mobileMarketPicker small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:767px){
+ /* Invisible drawing layers must never catch a tap meant for the chart or the Exit button. */
+ :is(html,#sl) body[data-v=trade] main #center :is(#pullLines,#priceGlow,#dangerPill,.pullZone,.pullLine,#tradeTrace,#lgd){pointer-events:none!important}
+:is(html,#sl) body[data-v=trade] main #center #pullLines :is(.pull,.pull *){pointer-events:auto!important}
+:is(html,#sl) #chartQuickExits{z-index:8!important;right:auto!important;max-width:calc(100% - 80px)}
+}
+@media(max-width:767px){
+ :is(html,#sl) body #feedWarning{top:auto!important;bottom:calc(132px + env(safe-area-inset-bottom))!important;left:10px!important;right:10px!important;width:auto!important;padding:9px 14px!important;border-radius:14px!important;font-size:12.5px!important;pointer-events:none!important;z-index:40!important}
+:is(html,#sl) body[data-v=trade] #tr .tradeDock::before{content:"";position:fixed;z-index:-1;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));height:84px;background:linear-gradient(#0000,var(--bg) 20px);pointer-events:none}
+:is(html,#sl) body.fullOrder[data-v=trade] #tr .tradeDock::before{background:linear-gradient(#0000,var(--panel) 20px)}
+:is(html,#sl) body.fullOrder[data-v=trade] #tr #lev{touch-action:pan-y}
+}
