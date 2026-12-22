@@ -62,3 +62,11 @@ Real Hyperliquid data with this build, Safari/iOS, closing a trade, History and 
 - **Pull lines** (`src/chart-lines.js`): drag take profit and stop loss on the chart. Letting go saves through the existing `tpsl` request. Levels cannot be dropped past the price or liquidation.
 - **Evolving masks** (`src/mask-rank.js`): 1 point per closed trade (up to 5 a day) and 5 points for a day that ends in profit, over the last 60 trading days. Ranks are worked out on the device and shown only to the owner, or on a card they share, so they cannot link daily codenames.
 - **Liquidation moment:** the chart cracks and falls, and the mask shatters and rebuilds. Clicks pass through. It is skipped when reduced motion is on.
+
+## Home page mood, watching mask and glass (22 December 2026)
+
+- The hero mask's brightest point follows the pointer (or a touch), it blinks, narrows to crimson when BTC falls over ten seconds, and flashes when a button is pressed.
+- The page takes a soft green or red light from BTC's real 24h change; under 0.1% it stays violet.
+- "What does 100× feel like?" (`public/assets/home-break.js`) is a labelled example of a 1% move at 100×, 20× or 5×. The weekly count below it is real Hyperliquid data.
+- Total traders is no longer shown on the home page. The Stats page still has it.
+- Shared links use `og-shadow.jpg` (79 KB). It appears once the live site is updated.

@@ -16,7 +16,9 @@ function readFlag(k) { try { return localStorage.getItem(k) === '1' } catch { re
 
 /* ---------- live market data ---------- */
 const COINS = phone ? ['BTC', 'ETH', 'SOL', 'HYPE'] : ['BTC', 'ETH', 'SOL', 'HYPE', 'XRP', 'DOGE'];
-const market = { rows: [], energy: 0, mids: [] };
+const market = { rows: [], energy: 0, mids: [], dread: 0, flash: 0 };
+addEventListener('sl-flash', () => { market.flash = 1 });
+document.addEventListener('pointerdown', e => { if (e.target.closest('.button,.login,.demoGo button,.demoClose')) market.flash = 1 }, { passive: true });
 async function candles(coin) {
   const end = Date.now();
   const r = await fetch('https://api.hyperliquid.xyz/info', {
@@ -38,6 +40,15 @@ async function loadMarkets() {
   if (!rows.length) return;
   market.rows = rows;
   paintStrip();
+  paintMood();
+}
+// The page takes on the colour of BTC's day. Quiet days stay violet.
+function paintMood() {
+  const btc = market.rows.find(r => r.coin === 'BTC'); if (!btc) return;
+  let m = $('.mood'); if (!m) { m = document.createElement('div'); m.className = 'mood'; m.setAttribute('aria-hidden', 'true'); document.body.prepend(m) }
+  const size = Math.abs(btc.chg);
+  m.dataset.day = size < .1 ? 'flat' : btc.chg > 0 ? 'up' : 'down';
+  m.style.opacity = clamp(.34 + size * .16, .34, 1).toFixed(2);
 }
 function paintStrip() {
   let strip = $('.liveStrip');
@@ -70,7 +81,9 @@ function watchBtc() {
     if (!(mid > 0)) return;
     market.mids.push([now, mid]);
     while (market.mids.length > 1 && now - market.mids[0][0] > 10000) market.mids.shift();
-    const bps = Math.abs(mid / market.mids[0][1] - 1) * 1e4;
+    const signed = (mid / market.mids[0][1] - 1) * 1e4, bps = Math.abs(signed);
+    // A falling price narrows the eyes.
+    market.dread = clamp((-signed - .5) / 5, 0, 1);
     market.energy = Math.max(market.energy, clamp((bps - .6) / 6, 0, 1));
   };
   socket.onclose = () => { if (!document.hidden && socketRetry < 4) setTimeout(watchBtc, 2000 * 2 ** socketRetry++) };
@@ -82,7 +95,7 @@ in vec2 p;out vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,
 const FRAG = `#version 300 es
 precision highp float;
 in vec2 v;out vec4 o;
-uniform sampler2D fig,aux;uniform vec2 box,tilt;uniform float energy,time;
+uniform sampler2D fig,aux;uniform vec2 box,tilt;uniform float energy,time,dread,flash,blink;uniform vec2 look;
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
@@ -95,15 +108,23 @@ void main(){
  for(int i=0;i<4;i++)q=uv-tilt*amp*(texture(aux,q).r-.42);
  vec4 c=texture(fig,q);vec3 m=texture(aux,q).rgb;
  float eye=clamp(min(c.r,c.b)-c.g,0.,1.)*m.g;
+ // Lids close from both ends of each eye; what is left burns hotter.
+ float open=smoothstep(0.,.045,(.5-abs((q.y-.342)/.30-.5))-(dread*.17+blink*.52));
+ c.rgb*=mix(1.,open,clamp(eye*3.,0.,1.)*max(step(.01,dread),step(.01,blink)));eye*=mix(1.,open,max(step(.01,dread),step(.01,blink)));
+ // The brightest point slides along the eyes toward the pointer.
+ float gaze=exp(-dot((q-look)*vec2(5.2,6.4),(q-look)*vec2(5.2,6.4)));
  // Rim light follows the pointer.
  float violet=clamp(min(c.r,c.b)-c.g,0.,1.)*(1.-m.g);
  c.rgb*=.88;c.rgb+=violet*vec3(.62,.42,.95)*clamp(.25+tilt.x*(q.x-.5)*7.-tilt.y*(q.y-.5)*2.,0.,1.4)*c.a;
  // A pulse of light runs down the eyes when the market moves.
  float run=exp(-pow((q.y-(.32+fract(time*.55)*.38))*11.,2.));
  float glow=.32+.09*sin(time*1.25)+energy*(1.1+1.3*run);
- vec3 light=vec3(.74,.52,1.);
+ vec3 light=mix(vec3(.74,.52,1.),vec3(1.,.36,.46),dread*.85);
+ // Narrowed: only the bright core of each eye stays lit.
+ float slit=smoothstep(.30,.72,eye);c.rgb=mix(c.rgb,mix(c.rgb*(1.-clamp(eye*2.2,0.,.8)),vec3(1.,.42,.5)*slit,slit),dread);eye=mix(eye,slit*(.55+flash*1.6),dread);
+ glow=min(glow,mix(3.,.75,dread))+flash*.9+gaze*mix(.95,.4,dread);
  c.rgb+=eye*mix(light,vec3(1.),.45)*glow*1.5*c.a;
- vec3 halo=m.b*light*glow*(.55+energy*.55);
+ vec3 halo=m.b*light*glow*(.55+energy*.55)*(1.-dread*.72);
  // Slow smoke behind the figure.
  vec2 s=uv*vec2(3.2,2.4);float smoke=noise(s+vec2(time*.05,-time*.09))*.6+noise(s*2.3-vec2(time*.07,time*.05))*.4;
  float back=exp(-dot((uv-vec2(.5+tilt.x*.03,.4))*vec2(2.3,1.9),(uv-vec2(.5+tilt.x*.03,.4))*vec2(2.3,1.9))*2.2);
@@ -144,22 +165,23 @@ async function livingMask() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.uniform1i(u(name), i);
   });
-  const U = { box: u('box'), tilt: u('tilt'), energy: u('energy'), time: u('time') };
+  const U = { box: u('box'), tilt: u('tilt'), energy: u('energy'), time: u('time'), dread: u('dread'), flash: u('flash'), blink: u('blink'), look: u('look') };
   const fit = () => {
     const r = Math.min(devicePixelRatio || 1, light ? 1.5 : 2), w = Math.round(frame.clientWidth * r), h = Math.round(frame.clientHeight * r);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h) }
     gl.uniform2f(U.box, w, h);
   };
   const aim = { x: 0, y: 0, on: false }, now = { x: 0, y: 0 };
-  let glow = 0;
+  let glow = 0, dread = 0, nextBlink = 3.5;
   addEventListener('pointermove', e => {
-    if (e.pointerType === 'touch') return;
     const b = frame.getBoundingClientRect();
     aim.x = clamp((e.clientX - b.left - b.width / 2) / (innerWidth * .5), -1, 1);
     aim.y = clamp((e.clientY - b.top - b.height * .42) / (innerHeight * .6), -1, 1);
     aim.on = true;
   }, { passive: true });
   document.addEventListener('pointerleave', () => { aim.on = false });
+  // On phones it looks where you touched, then drifts back.
+  let rest = 0; addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const b = frame.getBoundingClientRect(); aim.x = clamp((e.clientX - b.left - b.width / 2) / (innerWidth * .5), -1, 1); aim.y = clamp((e.clientY - b.top - b.height * .42) / (innerHeight * .6), -1, 1); aim.on = true; clearTimeout(rest); rest = setTimeout(() => { aim.on = false }, 2600) }, { passive: true });
   cv.addEventListener('webglcontextlost', () => { frame.classList.remove('isLive'); cv.remove() });
   loops.push({
     el: frame, draw(t, dt) {
@@ -170,6 +192,10 @@ async function livingMask() {
       glow += (market.energy - glow) * (1 - Math.exp(-dt * (market.energy > glow ? 9 : 1.1)));
       market.energy *= Math.exp(-dt * .7);
       gl.uniform2f(U.tilt, now.x, now.y); gl.uniform1f(U.energy, glow); gl.uniform1f(U.time, t);
+      dread += (market.dread - dread) * (1 - Math.exp(-dt * 2.6)); market.flash *= Math.exp(-dt * 3.4); if (market.flash < .004) market.flash = 0;
+      if (t > nextBlink + .26) nextBlink = t + 4 + Math.random() * 5;
+      const lid = t > nextBlink ? Math.sin(clamp((t - nextBlink) / .26, 0, 1) * Math.PI) : 0;
+      gl.uniform1f(U.dread, dread < .02 ? 0 : dread); gl.uniform1f(U.flash, market.flash); gl.uniform1f(U.blink, lid); gl.uniform2f(U.look, .503 + now.x * .13, .47 + now.y * .13);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!cv.isConnected) { frame.append(cv); frame.classList.add('isLive') }
     }
@@ -309,6 +335,7 @@ function enterLinks() {
   addEventListener('pageshow', e => { if (e.persisted) leave() });
 }
 
+import('/assets/home-break.js?v=d97f050556').then(m => m.mountBreak($('#glass'), market, still)).catch(() => { });
 import('/assets/home-demo.js?v=e53c1248d1').then(m => m.mountDemo($('#demo'), market, still)).catch(() => { });
 loadMarkets().catch(() => { });
 setInterval(() => { if (!document.hidden) loadMarkets().catch(() => { }) }, 60000);

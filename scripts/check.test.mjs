@@ -120,3 +120,10 @@ test('Homepage demo uses the terminal maths, stays on the page and never contact
  assert.doesNotMatch(src,/localStorage|sessionStorage|\/api\//)
  assert.match(readFileSync('public/index.html','utf8'),/id="demo"/)
 })
+
+test('Homepage glass uses honest maths and the trader count stays off the page',async()=>{
+ const {lossAt,bigHours}=await import('../public/assets/home-break.js'),home=readFileSync('public/index.html','utf8')
+ assert.equal(lossAt(100,1),1000);assert.equal(lossAt(20,1),200);assert.equal(lossAt(5,1),50);assert.equal(lossAt(100,3),1000)
+ assert.equal(bigHours([{h:'101',l:'100'},{h:'100.5',l:'100'},{h:'5',l:'0'}],1),1)
+ assert.match(home,/Example move, not a live trade/);assert.doesNotMatch(home,/totalTraders|Total traders/)
+})
