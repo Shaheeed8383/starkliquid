@@ -445,7 +445,7 @@ function select(n,record=true){if(!M[n])return;
      if(row.dataset.n===previous||row.dataset.n===cur)row.classList.toggle('on',row.dataset.n===cur);
    }
  }
- $('sym').textContent=M[n].short+'-USD';$('pickerSymbol').textContent=M[n].short+'-USD';const PB=$('pickerBadge');PB.textContent=M[n].short.replace(/^k(?=[A-Z])/,'').slice(0,3);PB.style.setProperty('--h',hue(M[n].short));paintBadge(PB,M[n]);const B=$('symB');B.textContent=M[n].short.replace(/^k(?=[A-Z])/,'').slice(0,3);B.style.setProperty('--h',hue(M[n].short));paintBadge(B,M[n]);$('symCat').textContent=CATL[M[n].cat]+(M[n].dex?' · '+M[n].dex:'')+' · max 100x';$('obCoin').textContent=M[n].short;
+ $('sym').textContent=M[n].short+'-USD';$('pickerSymbol').textContent=M[n].short+'-USD';const PB=$('pickerBadge');PB.textContent=M[n].short.replace(/^k(?=[A-Z])/,'').slice(0,3);PB.style.setProperty('--h',hue(M[n].short));paintBadge(PB,M[n]);const B=$('symB');B.textContent=M[n].short.replace(/^k(?=[A-Z])/,'').slice(0,3);B.style.setProperty('--h',hue(M[n].short));paintBadge(B,M[n]);$('symCat').textContent=CATL[M[n].cat]+(M[n].dex?' · '+M[n].dex:'')+' · max 100x';$('obCoin').textContent=M[n].short;$('obSizeLabel').textContent='Size '+M[n].short;
   book=null;paintBook();hdr();loadCandles();resub();if($('bookDetails').open)loadBook();calc()}
 function hdr(){const m=M[cur];if(!m)return;const c=chg(m);
   const snapshot=[cur,m.px,m.prev,m.dir,m.vol,m.oi,m.fund].join('|');
@@ -2034,7 +2034,7 @@ async function init(){
  marketReady=loadAll();hideHero(false);
  const query=new URLSearchParams(location.search),action=query.get('open'),wanted=query.get('symbol');
  if(action==='login'&&!A())openModal('mLogin');
- if(innerWidth<=760)setView(action==='markets'?'markets':'trade');
+ if(innerWidth<=760)setView('trade');
  await marketReady;
  if(wanted){const n=Object.keys(M).find(k=>M[k].short+'-USD'===wanted);if(n)select(n)}
  if(action==='social')openBoard();
