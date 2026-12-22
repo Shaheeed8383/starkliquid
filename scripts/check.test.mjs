@@ -155,3 +155,12 @@ test('The step into the terminal only moves, scales and fades, and opens the pag
  assert.doesNotMatch(part,/requestAnimationFrame/)
  assert.doesNotMatch(readFileSync('public/assets/pro-desk.css','utf8'),/--iris/)
 })
+
+test('The home page name stays on the page and makes the same mask as the terminal',async()=>{
+ const src=readFileSync('public/assets/home-shadow.js','utf8'),fx=readFileSync('src/fx.js','utf8')
+ assert.doesNotMatch(src,/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|sessionStorage|\/api\//)
+ assert.doesNotMatch(readFileSync('public/index.html','utf8').match(/<form class="who"[\s\S]*?<\/form>/)[0],/\sname=/)
+ const {maskSvg}=await import('../public/assets/mask.js'),own=new Function(fx.slice(fx.indexOf('// Personal masks.'),fx.indexOf('const fxStill='))+';return maskSvg')()
+ for(const n of ['Nova','Lunar Echo','<b>'])assert.equal(maskSvg(n,40).replace(/mk\d+/g,''),own(n,40).replace(/mk\d+/g,''))
+ assert.doesNotMatch(maskSvg('<script>x',40),/script/);assert.match(src,/Demo trade, practice money/)
+})

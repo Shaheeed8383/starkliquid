@@ -87,3 +87,10 @@ Real Hyperliquid data with this build, Safari/iOS, closing a trade, History and 
 - **Entering the terminal:** each layer is drawn once, then only transformed and faded, so the browser can animate it off the main thread. The terminal page is fetched when a visitor reaches for the button and opens when the zoom ends.
 - **Arriving:** the opening circle uses a scaled layer instead of an animated mask.
 - With reduced motion on, links open normally with no animation.
+
+## Become the shadow (22 December 2026)
+
+- `public/assets/home-shadow.js`: a visitor types a name, the hero mask breaks into particles and forms their mask, the mask stamps their demo trade, and both go on a card they can save, share or post.
+- `public/assets/mask.js` is generated from `src/fx.js` by the build, so the home page and terminal draw the same masks. Do not edit it by hand.
+- The name is never sent or stored. The card and stamp say "demo". Liquidated demo trades are not stamped.
+- With reduced motion on, the mask changes without particles or the stamp animation.

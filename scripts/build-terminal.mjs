@@ -1,6 +1,9 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {transformSync} from 'esbuild';
+// The home page uses the terminal's own mask maker, so both always draw the same faces.
+{const fx=readFileSync('src/fx.js','utf8'),from=fx.indexOf('// Personal masks.'),to=fx.indexOf('const fxStill=');if(from<0||to<from)throw Error('Mask code missing');
+ writeFileSync('public/assets/mask.js','// Made from src/fx.js by scripts/build-terminal.mjs. Change it there.\n'+transformSync(fx.slice(from,to)+'\nexport{maskSvg,maskTone,maskImage};',{minify:true,format:'esm',target:'es2022'}).code)}
 const main=readFileSync('src/terminal.js','utf8');
 if(main.split('/*@fx*/').length!==2)throw Error('Effects marker missing');
 const source=main.replace('/*@fx*/',()=>['fx','mask-rank','chart-lines','galaxy','command','shadow-zone'].map(f=>readFileSync(`src/${f}.js`,'utf8')).join('\n')).replace('sound.js?v=0',()=>'sound.js?v='+createHash('sha256').update(readFileSync('public/assets/sound.js')).digest('hex').slice(0,10));
@@ -17,4 +20,4 @@ console.log(name);
 
 // The same for the home page files.
 const stamp=(file,ref)=>{const v=createHash('sha256').update(readFileSync('public/assets/'+ref)).digest('hex').slice(0,10),text=readFileSync(file,'utf8'),next=text.replace(new RegExp(ref.replace('.','\\.')+'\\?v=[a-f0-9]+'),ref+'?v='+v);if(!text.includes(ref+'?v='))throw Error(ref+' reference missing');writeFileSync(file,next)};
-stamp('public/assets/home-fx.js','sound.js');stamp('public/assets/home-break.js','sound.js');stamp('public/assets/home-fx.js','home-demo.js');stamp('public/assets/home-fx.js','home-break.js');stamp('public/index.html','home-fx.js');stamp('public/index.html','home-v3.css');
+stamp('public/assets/home-fx.js','sound.js');stamp('public/assets/home-break.js','sound.js');stamp('public/assets/home-fx.js','home-demo.js');stamp('public/assets/home-fx.js','home-break.js');stamp('public/assets/home-shadow.js','mask.js');stamp('public/assets/home-fx.js','home-shadow.js');stamp('public/index.html','home-fx.js');stamp('public/index.html','home-v3.css');

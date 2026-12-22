@@ -193,6 +193,7 @@ async function livingMask() {
   cv.addEventListener('webglcontextlost', () => { frame.classList.remove('isLive', 'isWaking', 'isAwake'); cv.remove() });
   loops.push({
     el: frame, draw(t, dt) {
+      if (frame.classList.contains('isMine') && cv.isConnected) return;
       fit();
       // It starts exactly where the still picture is, then eases into moving over two seconds.
       if (!born) { born = t; nextBlink = t + 4.5 }
@@ -319,10 +320,13 @@ function enter(href) {
   box.className = 'enterShadow'; box.setAttribute('aria-hidden', 'true'); entering = box;
   // Start from the figure exactly where it stands, or from the centre when it is scrolled away.
   const b = frame.getBoundingClientRect(), seen = b.bottom > H * .2 && b.top < H * .8;
-  const s0 = seen ? b.height / .97 / FIG.h : H * .55 / FIG.h, x0 = seen ? b.left + b.width / 2 + (FIG.cx - 768) * s0 : W / 2, y0 = seen ? b.top + b.height / 2 + (FIG.cy - 506.9) * s0 : H / 2;
+  // A visitor's own mask is what they zoom into, once they have one.
+  const own = seen && frame.mine && frame.querySelector('.myMask svg')?.getBoundingClientRect();
+  const s0 = seen ? b.height / .97 / FIG.h : H * .55 / FIG.h, x0 = own ? own.left + own.width / 2 : seen ? b.left + b.width / 2 + (FIG.cx - 768) * s0 : W / 2, y0 = own ? own.top + own.height * .5 : seen ? b.top + b.height / 2 + (FIG.cy - 506.9) * s0 : H / 2;
   const dark = document.createElement('i'); dark.className = 'enterDark';
   const move = document.createElement('div'); move.className = 'enterMove'; move.style.cssText = `left:${x0}px;top:${y0}px`;
   const pic = new Image(); pic.src = img.currentSrc || img.src; pic.style.cssText = `left:${-FIG.cx * s0}px;top:${-FIG.cy * s0}px;width:${FIG.w * s0}px;height:${FIG.h * s0}px`;
+  if (own) { pic.src = frame.mine; pic.style.cssText = `left:${-own.width / 2}px;top:${-own.height / 2}px;width:${own.width}px;height:${own.height}px` }
   // The eyes are drawn several times larger than they first appear, so they stay sharp as they grow.
   const ew = 520 * s0, eh = 460 * s0, eyes = layer(ew, eh, Math.min(light ? 3 : 4.5, 1700 / ew), g => {
     g.translate(ew / 2, eh / 2 - 20 * s0); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
@@ -332,7 +336,7 @@ function enter(href) {
     }
   });
   eyes.style.cssText = `left:${-ew / 2}px;top:${-eh / 2 + 20 * s0}px;width:${ew}px;height:${eh}px`;
-  move.append(pic, eyes); box.append(dark, move);
+  move.append(pic); if (!own) move.append(eyes); box.append(dark, move);
   const R = Math.hypot(W, H) / 2, rays = [0, 1].map(k => {
     const c = layer(R * 2, R * 2, Math.min(1, 1100 / R / 2), g => {
       g.translate(R, R); g.lineCap = 'round'; const n = light ? 26 : 44;
@@ -374,9 +378,11 @@ function enterLinks() {
   addEventListener('pageshow', e => { if (e.persisted) leave() });
 }
 
-import('/assets/sound.js?v=9f441bc75d').then(m => m.button($('#soundBtn'))).catch(() => { });
+let sfx = null;
+import('/assets/home-shadow.js?v=8e639c24e4').then(m => m.mountShadow({ still, light, sound: () => sfx })).catch(() => { $('.who')?.remove() });
+import('/assets/sound.js?v=9f441bc75d').then(m => { sfx = m; m.button($('#soundBtn')) }).catch(() => { });
 import('/assets/home-break.js?v=4d8c43fbe0').then(m => m.mountBreak($('#glass'), market, still)).catch(() => { });
-import('/assets/home-demo.js?v=e53c1248d1').then(m => m.mountDemo($('#demo'), market, still)).catch(() => { });
+import('/assets/home-demo.js?v=11626149bb').then(m => m.mountDemo($('#demo'), market, still)).catch(() => { });
 loadMarkets().catch(() => { });
 setInterval(() => { if (!document.hidden) loadMarkets().catch(() => { }) }, 60000);
 if (!still) {

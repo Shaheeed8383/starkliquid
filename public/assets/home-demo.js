@@ -80,9 +80,9 @@ export function mountDemo(box, market, still) {
     $('.demoOrder').onclick = e => {
       const b = e.target.closest('button'); if (!b || Date.now() < guard) return;
       if (b.dataset.lev) { lev = +b.dataset.lev; order(); $(`[data-lev="${lev}"]`).focus() }
-      else if (b.dataset.side) open(+b.dataset.side); else if (b.dataset.close !== undefined) finish(false); else if (b.dataset.again !== undefined) { view = ''; order(); $('[data-side="1"]').focus({ preventScroll: true }) }
+      else if (b.dataset.side) open(+b.dataset.side); else if (b.dataset.close !== undefined) finish(false); else if (b.dataset.again !== undefined) { view = ''; order(); dispatchEvent(new Event('sl-demo-again')); $('[data-side="1"]').focus({ preventScroll: true }) }
     };
-    order(); paint();
+    order(); paint(); dispatchEvent(new Event('sl-demo-ready'));
     new ResizeObserver(wake).observe($('canvas'));
   }
   async function pick(c) {
@@ -117,7 +117,8 @@ export function mountDemo(box, market, still) {
     if (!pos || (!liq && !live())) return;
     const p = pos, pnl = liq ? -p.col : pnlOf(p, px[p.coin]), net = pnl - p.fee, won = net >= 0; pos = null; view = 'done'; guard = Date.now() + 450;
     $('.demoOrder').innerHTML = `<div class="demoDone ${won ? 'up' : 'down'}"><small>${liq ? 'Liquidated' : 'Trade closed'}</small><strong>${money(net, true)}</strong><p>${liq ? `${p.coin} moved ${+(100 / p.lev).toFixed(1)}% against you. On a real exchange, that money would be gone. Here it cost nothing.` : `${won ? 'Profit' : 'Loss'} after the ${money(p.fee)} fee, in ${lasted(Date.now() - p.t)}.`}</p></div>
-<a class="button buttonPrimary" href="/terminal?open=login">Start with $10,000 <span aria-hidden="true">→</span></a><button type="button" class="demoAgain" data-again>Try another trade</button><p class="demoRisk">Free practice money. No email or deposit needed.</p>`;
+<a class="button buttonPrimary" href="/terminal?open=login">Start with $10,000 <span aria-hidden="true">→</span></a><button type="button" class="demoCard" data-card>Get my shadow card</button><button type="button" class="demoAgain" data-again>Try another trade</button>`;
+    dispatchEvent(new CustomEvent('sl-demo', { detail: { coin: p.coin, side: p.side, lev: p.lev, net, liq, from: price(p.entry), to: price(liq ? p.liq : px[p.coin]) } }));
     say(`${liq ? 'Liquidated' : 'Trade closed'}. ${won ? 'Profit' : 'Loss'} ${money(Math.abs(net))}.`);
     lo = hi = 0; $('.demoOrder a').focus({ preventScroll: true }); paint(); wake(); if (!seen) ws?.close()
   }

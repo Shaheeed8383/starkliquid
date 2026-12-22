@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Stark Liquid · Private paper trading"><meta name="twitter:description" content="Free paper trading on live markets, with private daily aliases and receipt proofs."><meta name="twitter:image" content="https://starkliquid.starkliquid.workers.dev/og-shadow.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/home-v3.css?v=be82d12c6b">
+<link rel="stylesheet" href="/assets/home-v3.css?v=cde7d6e299">
 </head>
 <body>
 <div class="shell">
@@ -33,6 +33,7 @@
     <div class="heroActions"><a class="button buttonPrimary" href="/terminal">Enter the terminal <span aria-hidden="true">→</span></a><a class="button buttonOutline" data-demo href="/terminal?open=markets&amp;symbol=ETH-USD">Try a demo trade</a></div>
     <div class="liveStrip"></div>
   </div>
+  <div class="heroSide">
   <div class="heroArt">
     <div class="archFrame"><img src="/assets/shadow-mask.webp" width="1536" height="1024" alt="A dark hooded mask framed by a soft violet light" fetchpriority="high"></div>
     <article class="receipt" aria-label="Sample sealed paper trading receipt">
@@ -41,6 +42,9 @@
       <div class="receiptMeta"><span>Lunar Echo</span><strong>+$42.00</strong></div>
       <div class="receiptRoot">root 0x… · Starknet Sepolia</div>
     </article>
+  </div>
+  <div class="whoBox"><form class="who" action="/terminal"><label for="whoName">Who are you in the shadow?</label><div><input id="whoName" type="text" maxlength="18" placeholder="Type any name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go"><button type="submit">Reveal</button></div></form>
+  <div class="whoAct" hidden><button type="button" class="on" data-next>Now make a trade</button><button type="button" data-save>Save my mask</button><button type="button" data-rename>Change name</button></div><p class="whoSay" role="status"></p></div>
   </div>
 </section>
 
@@ -90,7 +94,7 @@ fetch('/api/public/stats',{headers:{accept:'application/json'}}).then(response=>
   document.querySelector('[data-stat="receiptsAnchored"]').textContent=Number(data.receiptsAnchored).toLocaleString();
   document.querySelector('#platformStats').hidden=false;
 }).catch(()=>{document.querySelector('#platformStats').hidden=true});
-import('/assets/home-fx.js?v=3afb45ab4b').catch(()=>{});
+import('/assets/home-fx.js?v=db41158dd8').catch(()=>{});
 </script>
 </body>
 </html>
