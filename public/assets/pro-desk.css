@@ -425,3 +425,46 @@
 :is(html,#sl) #mk .fav{color:#4a4556}
 :is(html,#sl) #mk .fav.on,:is(html,#sl) #mk .fav[aria-pressed=true]{color:#e7c27a}
 :is(html,#sl) #pos .tabs{background:none!important;background-image:none!important;border-radius:0!important;box-shadow:none!important;border-bottom:1px solid var(--line)!important}
+/* 24h change follows direction */
+:is(html,#sl) #center .top #chg{color:var(--ink)}
+:is(html,#sl) #center .top #chg.up{color:var(--up)}
+:is(html,#sl) #center .top #chg.dn{color:var(--dn)}
+/* market bar stays on one line; drop the least important stats as space shrinks */
+@media(min-width:768px){:is(html,#sl) #center .top{flex-wrap:nowrap}
+:is(html,#sl) #center .top>div{white-space:nowrap}
+}
+@media(max-width:1199px) and (min-width:768px){
+ :is(html,#sl) #center .top>div:has(#oi),:is(html,#sl) #center .top>div:has(#fund){display:none}
+}
+@media(max-width:1023px) and (min-width:768px){
+ :is(html,#sl) #center .top{gap:22px}
+:is(html,#sl) #center .top>div:has(#vol){display:none}
+:is(html,#sl) #mobileMarketPicker{flex:none}
+:is(html,#sl) header nav{gap:14px}
+:is(html,#sl) #acctBtn{width:auto;min-width:104px;max-width:none;flex:none;padding-inline:14px}
+:is(html,#sl) #acctBtn #acctName{overflow:visible;text-overflow:clip}
+}
+/* phone: chart stays at full strength behind the order bar */
+@media(max-width:767px){:is(html,#sl) body[data-v=trade] main #center{opacity:1}
+}
+/* header: never cut off the balance; give the account name room */
+:is(html,#sl) #acctBtn{max-width:none}
+:is(html,#sl) #acctBtn #acctName{max-width:220px}
+:is(html,#sl) header .hr .eqs{flex:none}
+:is(html,#sl) #eq{overflow:visible;text-overflow:clip;max-width:none}
+@media(max-width:767px){
+ :is(html,#sl) #conn{font-size:0;gap:0;padding:0;flex:none}
+:is(html,#sl) header .logo span{letter-spacing:.14em!important}
+:is(html,#sl) header .hr{flex:none;gap:10px}
+:is(html,#sl) #eq{font-size:13px}
+:is(html,#sl) #acctBtn{flex:none;padding-inline:12px}
+:is(html,#sl) #acctBtn #acctName{max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:1023px) and (min-width:768px){
+ :is(html,#sl) header{padding-inline:14px!important;gap:14px!important}
+:is(html,#sl) header .hr{gap:10px}
+:is(html,#sl) header nav{gap:12px}
+:is(html,#sl) header nav button{font-size:12.5px}
+:is(html,#sl) #acctBtn{min-width:0;padding-inline:12px}
+:is(html,#sl) #acctBtn #acctName{max-width:84px;overflow:hidden;text-overflow:ellipsis}
+}

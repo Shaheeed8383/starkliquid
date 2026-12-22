@@ -24,7 +24,7 @@ h1{font-size:clamp(34px,6vw,56px);line-height:1.03;letter-spacing:-.045em;margin
 <section class="grid" aria-label="Platform metrics">
 <article class="metric"><span>Total traders</span><strong id="traders">—</strong></article><article class="metric"><span>Active in the last day</span><strong id="daily">—</strong></article><article class="metric"><span>Active in the last 7 days</span><strong id="weekly">—</strong></article><article class="metric"><span>Paper trades</span><strong id="trades">—</strong></article><article class="metric"><span>Receipts anchored</span><strong id="receipts">—</strong></article>
 </section>
-<section class="anchors"><h2>Latest Starknet mainnet anchors</h2><p>Hourly batches publish receipt hashes only. Trade details remain offchain.</p><div id="anchors" class="empty" role="status">Loading public stats…</div></section>
+<section class="anchors"><h2>Latest Starknet Sepolia anchors</h2><p>Hourly testnet batches publish receipt hashes only. Trade details remain offchain.</p><div id="anchors" class="empty" role="status">Loading public stats…</div></section>
 <footer>Paper trading only. No real money or deposits. Not financial advice. Stats refresh from cached aggregate data.</footer>
 </main></div>
 <script>
@@ -32,7 +32,7 @@ const fmt=n=>Number(n||0).toLocaleString();
 fetch('/api/public/stats').then(r=>{if(!r.ok)throw Error('Unavailable');return r.json()}).then(s=>{
  document.querySelector('#traders').textContent=fmt(s.totalTraders);document.querySelector('#daily').textContent=fmt(s.dailyActiveTraders);document.querySelector('#weekly').textContent=fmt(s.weeklyActiveTraders);document.querySelector('#trades').textContent=fmt(s.totalTrades);document.querySelector('#receipts').textContent=fmt(s.receiptsAnchored);
  const box=document.querySelector('#anchors'),rows=Array.isArray(s.latestMainnetAnchors)?s.latestMainnetAnchors:[];box.replaceChildren();
- if(!rows.length){box.className='empty';box.textContent='No confirmed mainnet anchor transactions yet. This page will list them after mainnet anchoring is configured and a batch is confirmed.';return}
+ if(!rows.length){box.className='empty';box.textContent='No confirmed Sepolia anchor transactions are available yet.';return}
  box.className='';for(const a of rows){const row=document.createElement('div');row.className='anchor';const meta=document.createElement('div');const title=document.createElement('strong');title.textContent=`Batch ${a.batch}`;const detail=document.createElement('small');detail.textContent=` · ${fmt(a.count)} receipts`;meta.append(title,detail);const link=document.createElement('a');link.href='https://voyager.online/tx/'+encodeURIComponent(a.transaction);link.target='_blank';link.rel='noopener noreferrer';link.textContent='View anchor ↗';row.append(meta,link);box.append(row)}
 }).catch(()=>{document.querySelectorAll('.metric strong').forEach(e=>e.textContent='—');document.querySelector('#anchors').textContent='Public stats are temporarily unavailable. Please try again later.'});
 </script></body></html>

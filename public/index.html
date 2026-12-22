@@ -3,246 +3,86 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="preload" as="image" href="/assets/home-hero-reference.png" fetchpriority="high">
-<meta name="theme-color" content="#0b0c19">
-<meta name="description" content="Stark Liquid is a private paper trading terminal with live markets, daily aliases, free trading challenges and shareable trade receipts.">
+<meta name="theme-color" content="#070709">
+<meta name="description" content="Stark Liquid is a private paper trading desk with live markets, daily aliases and verifiable Starknet receipt proofs.">
 <title>Stark Liquid · Private paper trading</title>
 <link rel="canonical" href="https://starkliquid.starkliquid.workers.dev/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Stark Liquid"><meta property="og:url" content="https://starkliquid.starkliquid.workers.dev/">
-<meta property="og:title" content="Stark Liquid · Private paper trading"><meta property="og:description" content="Practice perpetual markets with virtual funds, daily aliases and shareable Starknet receipt proofs. Paper trading only.">
-<meta property="og:image" content="https://starkliquid.starkliquid.workers.dev/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Stark Liquid · private paper trading with Starknet receipt proofs">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Stark Liquid · Private paper trading"><meta name="twitter:description" content="Practice perpetual markets with virtual funds, daily aliases and shareable Starknet receipt proofs."><meta name="twitter:image" content="https://starkliquid.starkliquid.workers.dev/og-image.png">
-<style>
-*{box-sizing:border-box}
-html{color-scheme:dark}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse 65% 550px at 83% 12%,#29234d 0%,transparent 76%),#0b0c19;color:#f1efff;font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-a{color:inherit;text-decoration:none}
-a:focus-visible,summary:focus-visible,input:focus-visible+label{outline:2px solid #a5eaff;outline-offset:4px}
-.wrap{width:min(1240px,92%);margin:auto}
-header{padding:16px 0}
-nav{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 16px;border:1px solid #b9a9ff38;border-radius:18px;background:linear-gradient(110deg,#222039,#131426 55%,#211c35)}
-.brand{display:inline-flex;align-items:center;gap:9px;font-size:18px;font-weight:780;letter-spacing:.055em;white-space:nowrap}
-.brand img{width:42px;height:42px;object-fit:contain}
-.links{display:flex;align-items:center;gap:4px;margin-left:auto}
-.links a{padding:9px 12px;color:#d1cde7;font-size:14px;border-radius:10px}
-.links a:hover,.feature:hover{background-color:#282740}
-.login,.primary{background:linear-gradient(115deg,#c3b6ff,#f4eaff 40%,#b8edff 75%,#c2b4ff);color:#171329;border:1px solid #e1d7ff;font-weight:720;border-radius:12px;box-shadow:0 4px 18px #9e83ff24}
-.login{padding:9px 17px;font-size:14px}
-.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);align-items:center;gap:clamp(20px,4vw,64px);min-height:clamp(390px,54vw,570px);padding:32px 0 28px}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;color:#c2b7fa;font:600 11px/1.3 ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase}
-.eyebrow::before{content:"";width:19px;height:1px;background:#c2b7fa}
-h1{font-size:clamp(46px,6.3vw,88px);line-height:.99;letter-spacing:-.065em;margin:20px 0 16px;font-weight:760}
-h1 span{display:block;margin-top:10px;font:italic .72em/1.1 Georgia,serif;letter-spacing:-.06em;background:linear-gradient(110deg,#d8c8ff,#ffe0ed 45%,#a9e9ff);background-clip:text;-webkit-background-clip:text;color:transparent}
-.lead{color:#c2c4da;font-size:clamp(16px,1.65vw,21px);max-width:550px;margin:20px 0}
-.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
-.actions a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;font-weight:680;font-size:15px;border-radius:12px}
-.secondary{border:1px solid #bbb0ed4d;background:#17182c;color:#e1ddfa}
-.heroArt{position:relative;isolation:isolate;display:grid;place-items:center;aspect-ratio:1/1;max-width:510px;width:100%;margin:auto;overflow:hidden;border-radius:32px;background:radial-gradient(ellipse at 52% 49%,#6451a85c 0%,#33285858 38%,#16142620 70%,transparent 80%)}
-.heroArt::before{content:"";position:absolute;inset:8%;z-index:-1;background:radial-gradient(circle at 16% 20%,#c9bcff 0 1px,transparent 2px),radial-gradient(circle at 72% 12%,#aa9de9 0 1px,transparent 2px),radial-gradient(circle at 87% 73%,#b9eaff 0 1px,transparent 2px),radial-gradient(circle at 27% 83%,#9f8cff 0 1px,transparent 2px)}
-.constellation{position:absolute;inset:0;width:100%;height:100%;z-index:-1;color:#a393f3;opacity:.44}
-.maskControl{position:absolute;width:1px;height:1px;opacity:0}
-.maskArt{position:relative;display:grid;place-items:center;width:100%;height:100%;cursor:pointer;border-radius:26px}
-.maskArt img{width:78%;height:auto;display:block;filter:drop-shadow(0 14px 24px #0008);transition:filter .25s ease,transform .25s ease}
-.maskControl:checked + .maskArt img{transform:scale(1.035);filter:drop-shadow(0 0 22px #9f8cff88)}
-.sectionHead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-top:1px solid #a9a6dc30;padding-top:22px;margin-bottom:12px}
-.sectionHead h2{font-size:22px;letter-spacing:-.03em;margin:0}
-.sectionHead span{color:#a9a9c5;font-size:13px}
-.features{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.feature{display:block;background:linear-gradient(145deg,#1c2031,#111321);border:1px solid #a8b8d43b;border-radius:16px;padding:17px;min-height:132px}
-.feature small{color:#b1a5ed;font:600 10px ui-monospace,monospace;letter-spacing:.12em}
-.feature strong{display:block;font-size:18px;margin-top:7px}
-.feature p{color:#b0b0c8;font-size:14px;line-height:1.45;margin:5px 0 0}
-.guide{margin:18px 0 30px;border:1px solid #a8b8d430;border-radius:14px;background:#141524;padding:12px 16px}
-.guide summary{cursor:pointer;font-weight:650;font-size:15px}
-.guide p{color:#b8b9d1;font-size:14px;margin:8px 0;max-width:850px}
-footer{color:#989ab6;font-size:12px;padding:0 0 24px}
-@media(prefers-reduced-motion:no-preference){
- .maskArt img{animation:floatMask 6s ease-in-out infinite}
- @keyframes floatMask{0%,100%{translate:0 0;rotate:-1deg}50%{translate:0 -6px;rotate:1deg}}
-}
-@media(prefers-reduced-motion:reduce){.maskArt img{transition:none}}
-@media(max-width:850px){
- .hero{gap:14px;min-height:0;padding:28px 0}
- .features{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:620px){
- header{padding:8px 0}
- nav{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:8px 10px;border-radius:14px}
- .brand{font-size:14px;gap:5px}.brand img{width:32px;height:32px}
- .login{grid-row:1;grid-column:2;padding:7px 12px}
- .links{grid-row:2;grid-column:1/-1;margin:0;justify-content:space-between;border-top:1px solid #b9a9ff24;padding-top:3px}
- .links a{padding:7px 8px;font-size:13px}
- .hero{grid-template-columns:1fr;gap:4px;padding:22px 0 16px}
- h1{font-size:clamp(42px,10vw,64px);margin:14px 0 10px}
- .lead{margin:12px 0;font-size:16px}
- .actions{margin-top:14px}.actions a{flex:1;padding:0 10px;white-space:nowrap}
- .heroArt{max-width:245px;aspect-ratio:1.2/1}
- .maskArt img{width:67%}
- .sectionHead{padding-top:14px}.sectionHead span{display:none}
- .features{gap:8px}.feature{padding:11px;min-height:0}.feature strong{font-size:15px}.feature p{font-size:13px}
-}
-@media(max-width:350px){.features{grid-template-columns:1fr}}
-@media(forced-colors:active){h1 span{color:CanvasText}.heroArt{border:1px solid CanvasText}}
-
-/* Redacted homepage treatment */
-body{background:radial-gradient(ellipse 48% 580px at 77% 32%,#2e1d50 0%,#19162f 49%,transparent 80%),linear-gradient(155deg,#101022,#0b0c16 66%,#101423)}
-nav{background:linear-gradient(105deg,#24223bdb,#131426ed 58%,#211c35d9);border-color:#b6a7ed50}
-.hero{min-height:clamp(520px,46vw,660px);grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(12px,3vw,48px);padding:24px 0 32px}
-h1{font-size:clamp(48px,6.1vw,88px);line-height:1.01;background:linear-gradient(115deg,#d0d1f5,#fff 72%);background-clip:text;-webkit-background-clip:text;color:transparent}
-h1 span{font-size:.72em;background:linear-gradient(105deg,#bdb1ff,#f5d8ed 55%,#a9e9ff);background-clip:text;-webkit-background-clip:text}
-.heroArt{max-width:560px;aspect-ratio:1;background:radial-gradient(ellipse at 50% 49%,#7652bb70 0%,#4532755e 36%,#211b3940 62%,transparent 78%);overflow:visible}
-.heroArt::before{inset:0}
-.constellation,.maskEtching{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.constellation{z-index:-1;opacity:.38}
-.maskEtching{z-index:-1}
-.maskArt img{width:77%;filter:drop-shadow(0 12px 22px #140c28aa)}
-.heroLinks{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:16px;font-size:14px;color:#c6c2ed}
-.heroLinks a:hover{text-decoration:underline}
-.sectionHead{border-color:#a9a6dc38}
-@media(max-width:850px){
- .hero{min-height:0;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
- h1{font-size:clamp(38px,6vw,58px)}
-}
-@media(max-width:620px){
- .hero{grid-template-columns:1fr;padding:22px 0 14px;gap:8px}
- h1{font-size:clamp(43px,10vw,64px)}
- .heroArt{max-width:270px;aspect-ratio:1}
- .maskArt img{width:74%}
- .heroLinks{margin-top:10px;font-size:13px}
-}
-@media(forced-colors:active){h1,h1 span{color:CanvasText}.maskEtching,.constellation{display:none}}
-
-/* Redacted mask interaction */
-.heroArt{background:radial-gradient(ellipse at 50% 48%,#7652bb65 0%,#45327542 39%,transparent 72%)}
-.maskArt{perspective:900px;outline-offset:5px}
-.maskArt img{transition:transform .35s cubic-bezier(.2,.7,.2,1),filter .35s ease}
-.maskControl:focus-visible + .maskArt{outline:2px solid #a5eaff}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){
- .maskArt:hover img,.maskControl:focus-visible + .maskArt img{transform:rotateY(-9deg) rotateX(5deg) scale(1.06);filter:drop-shadow(0 0 20px #a78aff99) drop-shadow(0 16px 25px #100824aa)}
-}
-.maskControl:checked + .maskArt img{filter:drop-shadow(0 0 24px #a78affaa);transform:scale(1.045)}
-@media(prefers-reduced-motion:reduce){
- .maskArt img,.maskControl:checked + .maskArt img{animation:none!important;transition:none;transform:none}
-}
-</style>
-<link rel="stylesheet" href="/assets/home-products.css">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&amp;family=Inter:wght@300;400;500&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/home-premium.css">
+<meta property="og:title" content="Stark Liquid · Private paper trading"><meta property="og:description" content="Free paper trading on live markets. Keep your alias private and share receipt proofs on Starknet Sepolia.">
+<meta property="og:image" content="https://starkliquid.starkliquid.workers.dev/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Stark Liquid · Private paper trading"><meta name="twitter:description" content="Free paper trading on live markets, with private daily aliases and receipt proofs."><meta name="twitter:image" content="https://starkliquid.starkliquid.workers.dev/og-image.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/home-v3.css">
 </head>
 <body>
-<div class="wrap">
-<header><nav aria-label="Main navigation">
-<a class="brand" href="/"><img src="/assets/logo-transparent.webp" width="42" height="42" alt="">STARK LIQUID</a>
-<div class="links"><a href="/terminal?open=markets">Markets</a><a href="/terminal?open=duels">Trading challenges</a><a href="/terminal?open=proof">Receipt proof</a></div>
-<a class="login" href="/terminal?open=login">Log in</a>
-</nav></header>
+<div class="shell">
+<header class="header">
+  <a class="brand" href="/" aria-label="Stark Liquid home"><img src="/assets/logo-transparent.webp" width="32" height="32" alt=""><span>STARK LIQUID</span></a>
+  <nav class="desktopNav" aria-label="Main navigation"><a href="/terminal?open=markets">Markets</a><a href="/terminal?open=duels">Challenges</a><a href="/terminal?open=proof">Proof</a><a href="/learn">Learn</a></nav>
+  <a class="login" href="/terminal?open=login">Log in</a>
+  <details class="mobileNav"><summary aria-label="Open navigation menu"><span></span><span></span></summary><nav aria-label="Mobile navigation"><a href="/terminal?open=markets">Markets</a><a href="/terminal?open=duels">Challenges</a><a href="/terminal?open=proof">Proof</a><a href="/learn">Learn</a></nav></details>
+</header>
+
 <main>
-<section class="hero">
-<div>
-<span class="eyebrow">Paper trading · Starknet Sepolia</span>
-<h1>Trade the market.<br>Keep your name<br><span>in the shadows.</span></h1>
-<p class="lead">Practice with virtual funds. A new codename every day.<br>Share only the receipts you choose.</p>
-<div class="actions"><a class="primary" href="/terminal">Enter the terminal <span aria-hidden="true">→</span></a><a class="secondary" href="#how-it-works">How it works</a></div>
-</div>
-<div class="heroArt">
-<input class="maskControl" id="maskLight" type="checkbox" aria-label="Illuminate the Redacted mask">
-<label class="maskArt" for="maskLight"><img src="/assets/home-hero-reference.png" width="1672" height="941" alt="" decoding="async"></label>
-<article class="heroReceipt" aria-label="Illustrative paper trade receipt">
-  <div class="receiptHead"><span class="receiptCoin" aria-hidden="true">Ξ</span><strong>ETH-USD</strong><small>Paper trade · sample</small></div>
-  <div class="receiptStats"><div><small>Daily codename</small><strong>Lunar Echo</strong></div><div><small>Simulated PnL</small><strong class="receiptGain">+$42.00</strong></div></div>
-  <div class="receiptFoot"><span>STARKNET SEPOLIA · DEMO</span><a href="/terminal?open=proof">Receipt proof ↗</a></div>
-</article>
-<a class="proofBadge" href="/terminal?open=proof"><i aria-hidden="true"></i><span><b>Receipt verification</b><small>Batch proofs · Starknet Sepolia</small></span></a>
-</div>
-</section>
-<section class="homeTape" aria-label="Markets available in the terminal">
-  <div class="tapeIntro"><span class="tapePulse" aria-hidden="true"></span><b>LIVE MARKETS</b><small>Paper trading</small></div>
-  <a href="/terminal?open=markets"><span class="tapeSymbol btc">₿</span><b>BTC / USD</b><small>Crypto</small></a>
-  <a href="/terminal?open=markets"><span class="tapeSymbol eth">Ξ</span><b>ETH / USD</b><small>Crypto</small></a>
-  <a href="/terminal?open=markets"><span class="tapeSymbol sol">◎</span><b>SOL / USD</b><small>Crypto</small></a>
-  <a href="/terminal?open=markets"><span class="tapeSymbol stock">↗</span><b>Stocks + more</b><small>Open market list →</small></a>
-</section>
-<section class="featureStrip" aria-label="Stark Liquid features">
-  <div class="featureIntro"><span class="eyebrow">Built for private practice</span><h2>A trading experience<br>with room to explore.</h2></div>
-  <a class="featureTile" href="/terminal?open=passport"><span class="featureIcon" aria-hidden="true">I.</span><span><strong>Daily identity</strong><small>A fresh codename every day for a clean slate.</small></span></a>
-  <a class="featureTile" href="/terminal?open=markets"><span class="featureIcon" aria-hidden="true">II.</span><span><strong>Live market data</strong><small>Practice on market prices with virtual funds.</small></span></a>
-  <a class="featureTile" href="/terminal?open=duels"><span class="featureIcon" aria-hidden="true">III.</span><span><strong>Trading challenges</strong><small>Go head-to-head in paper trading challenges.</small></span></a>
-  <a class="featureTile" href="/terminal?open=proof"><span class="featureIcon" aria-hidden="true">IV.</span><span><strong>Private by default</strong><small>Your trades stay private. Share only receipts you choose.</small></span></a>
-</section>
-<section class="receiptStory" aria-labelledby="receiptStoryTitle">
-  <div class="receiptStoryCopy"><span class="eyebrow">Starknet Sepolia · testnet</span><h2 id="receiptStoryTitle">Practice here.<br>Verify the batch.</h2><p>Trade with virtual funds and receive a cryptographic receipt when a trade closes. Hourly batches publish a root to Starknet Sepolia; the individual trade details stay off-chain.</p><ol><li><i>01</i><span><b>Practice with virtual funds</b><small>Use live market prices in a simulated account.</small></span></li><li><i>02</i><span><b>Get a closed-trade receipt</b><small>Share a receipt when you choose.</small></span></li><li><i>03</i><span><b>Check the batch proof</b><small>Verify the receipt against its published root.</small></span></li></ol><a class="proofStoryLink" href="/terminal?open=proof">Explore receipt proofs <span aria-hidden="true">↗</span></a></div>
-  <div class="receiptStoryVisual"><img src="/assets/home-receipt.jpg" width="512" height="512" loading="lazy" decoding="async" alt="Decorative glowing receipt artwork"><span>RECEIPT BATCH</span><b>STARKNET SEPOLIA</b><small>Merkle root · hourly</small></div>
-</section>
-<!-- home-products:start -->
-<section class="productSection" aria-labelledby="productsTitle">
-  <div class="sectionHead"><div><span class="eyebrow">The trading suite</span><h2 id="productsTitle">Explore the products</h2></div><span>Choose a product to preview it</span></div>
-  <fieldset class="productShowcase"><legend class="srOnly">Product previews</legend>
-  <input class="productChoice" type="radio" name="product" id="pMarkets" checked>
-  <input class="productChoice" type="radio" name="product" id="pPassport">
-  <input class="productChoice" type="radio" name="product" id="pDuels">
-  <div class="productTabs">
-    <label for="pMarkets"><span class="tabGlyph">↗</span><span><b>Markets</b><small>Crypto &amp; stocks</small></span></label>
-    <label for="pPassport"><span class="tabGlyph">✦</span><span><b>PnL Passport</b><small>Trading identity</small></span></label>
-    <label for="pDuels"><span class="tabGlyph">⚔</span><span><b>Trading challenges</b><small>Free timed matches</small></span></label>
+<section class="hero" aria-labelledby="heroTitle">
+  <div class="heroCopy">
+    <div class="eyebrow">Private paper trading desk</div>
+    <h1 id="heroTitle">Enter the shadow.<br><em>Leave with a lesson.</em></h1>
+    <p class="heroLead">Free paper trading on 370+ live markets. Private by default, with proof on Starknet.</p>
+    <div class="heroActions"><a class="button buttonPrimary" href="/terminal">Enter the terminal <span aria-hidden="true">→</span></a><a class="button buttonOutline" href="/terminal?open=markets&amp;symbol=ETH-USD">Try a demo trade</a></div>
   </div>
-  <div class="productPanels">
-    <article class="productPanel marketPanel">
-      <div class="productCopy"><small>01 / MARKET TERMINAL</small><h3>Markets at a glance</h3>
-      <p>Explore crypto, stock-linked markets and more in one trading terminal. Practice with virtual funds.</p>
-      <a class="productLink" href="/terminal?open=markets">Browse markets ↗</a></div>
-      <div class="productVisual"><img class="productAura" src="/assets/home-markets.jpg" width="512" height="512" loading="lazy" decoding="async" alt="" aria-hidden="true"><div class="visualTop"><span class="miniBrand"><img src="/assets/brand-mark-small.webp" alt="" width="22" height="22"> Market coverage</span><small>Snapshot</small></div>
-      <div class="coverageGrid">
-        <div><span>Crypto</span><strong>179</strong><small>markets</small></div>
-        <div><span>Stocks</span><strong>176</strong><small>stock-linked markets</small></div>
-        <div><span>Indices / FX</span><strong>7</strong><small>markets</small></div>
-        <div><span>Commodities</span><strong>7</strong><small>markets</small></div>
-      </div><small class="visualFoot">Hyperliquid market snapshot · 16 Dec 2026. Availability can change.</small></div>
+  <div class="heroArt">
+    <div class="archFrame"><img src="/assets/shadow-mask.webp" width="1536" height="1024" alt="A dark hooded mask framed by a soft violet light" fetchpriority="high"></div>
+    <article class="receipt" aria-label="Sample sealed paper trading receipt">
+      <div class="receiptTop"><span>Receipt · Sample</span><span>Sealed</span></div>
+      <div class="receiptMarket">ETH-USD <span>Long</span></div>
+      <div class="receiptMeta"><span>Lunar Echo</span><strong>+$42.00</strong></div>
+      <div class="receiptRoot">root 0x… · Starknet Sepolia</div>
     </article>
-    <article class="productPanel passportPanel">
-      <div class="productCopy"><small>02 / PNL PASSPORT</small><h3>Your trading identity</h3>
-      <p>Review your daily codename, closed trades, win rate and realized PnL on your Liquid Passport.</p>
-      <a class="productLink" href="/terminal?open=passport">Open trader pass ↗</a></div>
-      <div class="productVisual passportPreview"><img class="productAura" src="/assets/home-receipt.jpg" width="512" height="512" loading="lazy" decoding="async" alt="" aria-hidden="true"><div class="visualTop"><span class="miniBrand"><img src="/assets/brand-mark-small.webp" alt="" width="22" height="22"> Liquid Passport</span><small>Sample card</small></div>
-        <div class="lp-liquid"><div class="lp-holder">
-        <input class="passFlip" type="checkbox" id="passFlip">
-        <label class="lp-tilter" for="passFlip" aria-label="Flip passport for sample stats"><span class="lp-turn"><span class="lp-face lp-front"><img class="lp-etch" src="/assets/passport-etch.svg" alt=""><span class="lp-head"><img alt="" src="/assets/logo-transparent.webp"/>STARK LIQUID <span class="lp-serial" data-part="number">SL / 0042</span></span><span class="lp-identity"><small>DAILY CODENAME</small><b data-part="alias">Lunar Echo</b></span><svg aria-hidden="true" class="lp-rosette" viewbox="0 0 240 240"><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(0 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(3.3333333333333335 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(6.666666666666667 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(10 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(13.333333333333334 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(16.666666666666668 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(20 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(23.333333333333332 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(26.666666666666668 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(30 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(33.333333333333336 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(36.666666666666664 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(40 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(43.333333333333336 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(46.666666666666664 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(50 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(53.333333333333336 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(56.666666666666664 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(60 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(63.333333333333336 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(66.66666666666667 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(70 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(73.33333333333333 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(76.66666666666667 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(80 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(83.33333333333333 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(86.66666666666667 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(90 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(93.33333333333333 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(96.66666666666667 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(100 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(103.33333333333333 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(106.66666666666667 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(110 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(113.33333333333333 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(116.66666666666667 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(120 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(123.33333333333333 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(126.66666666666667 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(130 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(133.33333333333334 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(136.66666666666666 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(140 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(143.33333333333334 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(146.66666666666666 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(150 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(153.33333333333334 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(156.66666666666666 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(160 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(163.33333333333334 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(166.66666666666666 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(170 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(173.33333333333334 120 120)"></ellipse><ellipse cx="120" cy="120" fill="none" rx="107" ry="46" stroke="currentColor" stroke-width=".94" transform="rotate(176.66666666666666 120 120)"></ellipse><circle cx="120" cy="120" fill="none" r="113" stroke="currentColor" stroke-dasharray="1 5"></circle><path d="M120 83Q124 116 155 120Q124 124 120 157Q116 124 85 120Q116 116 120 83Z" fill="currentColor"></path></svg><span class="lp-base"><span class="lp-stripe"></span> LIQUID PASSPORT <span>✦</span></span></span>
-<span aria-hidden="true" class="lp-face lp-back"><img class="lp-etch" src="/assets/passport-etch.svg" alt=""><span class="lp-head">PAPER TRADING <span class="lp-serial">SAMPLE DAY</span></span><span class="lp-statline"><span>Closed<b>12</b></span><span>Win rate<b>75%</b></span><span>Realized PnL<b>+$428.60</b></span></span><span class="lp-base">DAILY SNAPSHOT <span>SIMULATED</span></span></span></span></label>
-        <label class="flipHint" for="passFlip">↻ Flip card</label>
-        </div></div>
-      </div>
-    </article>
-    <article class="productPanel duelsPanel">
-<div class="productCopy">
-<small>03 / TRADING CHALLENGES</small>
-<h3>Challenge another trader</h3>
-<p>Invite another trader to a timed paper challenge. Compare simulated results at the end, with a private mode for concealed identities. Always free, with no entry fees, stakes or deposits.</p>
-<a class="productLink" href="/terminal?open=duels">Explore challenges <span aria-hidden="true">↗</span></a>
-</div>
-<div class="productVisual duelVisual">
-<img class="productAura" src="/assets/home-duel.jpg" width="512" height="512" loading="lazy" decoding="async" alt="" aria-hidden="true">
-<div class="visualTop"><span class="miniBrand"><img alt="" height="22" src="/assets/brand-mark-small.webp" width="22"/> Challenge arena</span><small>Sample match</small></div>
-<div class="duelScore"><div><i>Q</i><b>Quartz</b><strong>+2.4%</strong></div><span>VS</span><div><i>V</i><b>Vesper</b><strong>+1.1%</strong></div></div>
-<div aria-hidden="true" class="duelMeter"><i></i></div><small class="visualFoot">Timed paper-trading challenge</small>
-</div>
-</article>
-  </div></fieldset>
-</section>
-<section id="how-it-works" class="stepsSection" aria-labelledby="stepsTitle">
-  <div class="sectionHead"><h2 id="stepsTitle">How Stark Liquid works</h2></div>
-  <div class="stepsGrid">
-    <div><small>01</small><b>Access your desk</b><p>Sign in with your Shadow Key. Keep your access and recovery codes private.</p></div>
-    <div><small>02</small><b>Practice a trade</b><p>Use virtual funds to explore markets, set collateral and choose leverage.</p></div>
-    <div><small>03</small><b>Review your results</b><p>Track closed trades on your PnL card or join a free trading challenge.</p></div>
   </div>
 </section>
 
-<!-- home-products:end -->
-<details class="guide" id="privacy-guide"><summary>How privacy and receipts work</summary>
-<p>Sign in with your Shadow Key to trade under a daily alias. Sealed open trades hide their details from other traders until they close.</p>
-<p>Share a closed-trade receipt to let others check its fingerprint. When anchoring is active, hourly batch roots are recorded on Starknet Sepolia. Trading remains simulated.</p>
-</details>
+<section class="stats" id="platformStats" aria-label="Stark Liquid platform numbers" hidden>
+  <div class="stat"><strong>370+</strong><span>Markets</span></div>
+  <div class="stat"><strong data-stat="totalTraders">—</strong><span>Total traders</span></div>
+  <div class="stat"><strong data-stat="receiptsAnchored">—</strong><span>Receipts anchored</span></div>
+  <div class="stat"><strong>$0</strong><span>To begin, always</span></div>
+</section>
+
+<section class="desk section" aria-labelledby="deskTitle">
+  <div class="centerIntro"><span class="sectionLabel">The desk</span><h2 id="deskTitle">A professional terminal,<br><em>with nothing at stake.</em></h2><p>Live prices, real order types and honest liquidation maths. Every decision is practice; every closed trade leaves a receipt.</p></div>
+  <div class="terminalShot" role="group" aria-label="Static preview of the Stark Liquid paper trading terminal"><div class="terminalWindow"><div class="terminalBar"><span class="windowDots"><i></i><i></i><i></i></span><span>STARK LIQUID / MARKETS</span><span class="terminalStatus">PAPER</span></div><div class="terminalBody"><div class="marketRail"><b>MARKETS</b><span class="activeMarket"><i>₿</i> BTC-USD <small>CRYPTO</small></span><span><i>Ξ</i> ETH-USD <small>CRYPTO</small></span><span><i>◎</i> SOL-USD <small>CRYPTO</small></span><span><i>◫</i> SPX-USD <small>INDEX</small></span></div><div class="chartPanel"><div class="chartTop"><div><small>SELECTED MARKET</small><strong>BTC-USD</strong></div><div><small>MARK PRICE</small><strong class="chartPrice">Live feed</strong></div></div><svg class="chartSvg" viewBox="0 0 760 300" preserveAspectRatio="none" aria-hidden="true"><path class="chartGrid" d="M0 55H760M0 115H760M0 175H760M0 235H760M95 0V300M190 0V300M285 0V300M380 0V300M475 0V300M570 0V300M665 0V300"></path><path class="chartLine" d="M0 244 L32 224 L55 237 L91 209 L117 216 L145 176 L179 189 L211 156 L239 172 L270 134 L306 150 L338 118 L366 130 L397 102 L431 117 L463 82 L492 95 L522 64 L555 80 L583 50 L618 68 L644 41 L676 54 L706 27 L730 43 L760 22"></path></svg><div class="chartTimes"><span>Market data</span><span>Practice account</span><span>Paper trading</span></div></div><div class="orderRail"><b>ORDER</b><span>Market</span><div></div><span>Position size</span><div></div><button type="button" tabindex="-1">Long</button><span>Virtual funds only</span></div></div></div><div class="shotCaption"><span>STATIC TERMINAL PREVIEW</span><a href="/terminal?open=markets">Explore markets <span aria-hidden="true">↗</span></a></div></div>
+</section>
+
+<section class="features section" aria-label="Stark Liquid features">
+  <article class="feature"><span class="roman">I.</span><h3>Daily identity</h3><p>A fresh codename every day for a clean slate.</p></article>
+  <article class="feature"><span class="roman">II.</span><h3>Live market data</h3><p>Practice on market prices with virtual funds.</p></article>
+  <article class="feature"><span class="roman">III.</span><h3>Trading challenges</h3><p>Go head-to-head in free paper practice.</p></article>
+  <article class="feature"><span class="roman">IV.</span><h3>Private by default</h3><p>Your trades stay private. Share only the receipts you choose.</p></article>
+</section>
+
+<section class="how section" aria-labelledby="howTitle">
+  <div class="howInner"><div class="howTitle"><span class="sectionLabel">How it works</span><h2 id="howTitle">Three steps.<br><em>No deposit.</em></h2></div>
+    <div class="steps">
+      <article class="step"><span>01</span><div><h3>Access your desk</h3><p>Sign in with your Shadow Key. Keep your access and recovery codes private.</p></div></article>
+      <article class="step"><span>02</span><div><h3>Practice a trade</h3><p>Use virtual funds to explore markets, set collateral and choose leverage.</p></div></article>
+      <article class="step"><span>03</span><div><h3>Verify your receipt</h3><p>Check a closed-trade receipt against an hourly batch root on Starknet Sepolia.</p></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="closing section"><h2>Your first trade takes<br><em>under a minute.</em></h2><a class="button buttonPrimary" href="/terminal">Enter the terminal <span aria-hidden="true">→</span></a></section>
 </main>
-<footer>Paper trading only. No real money. Independent project, not affiliated with Starknet or StarkWare.</footer>
+<footer class="footer"><a class="footerBrand" href="/">STARK LIQUID</a><p>Paper trading only. No real money. Independent project, not affiliated with Starknet or StarkWare.</p></footer>
 </div>
+<script>
+fetch('/api/public/stats',{headers:{accept:'application/json'}}).then(response=>{if(!response.ok)throw new Error('Stats unavailable');return response.json()}).then(data=>{
+  if(!Number.isFinite(Number(data.totalTraders))||!Number.isFinite(Number(data.receiptsAnchored)))throw new Error('Stats incomplete');
+  document.querySelector('[data-stat="totalTraders"]').textContent=Number(data.totalTraders).toLocaleString();
+  document.querySelector('[data-stat="receiptsAnchored"]').textContent=Number(data.receiptsAnchored).toLocaleString();
+  document.querySelector('#platformStats').hidden=false;
+}).catch(()=>{document.querySelector('#platformStats').hidden=true});
+</script>
 </body>
 </html>

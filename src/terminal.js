@@ -2032,10 +2032,11 @@ async function startTerminal(){
 async function init(){
  paintAcct();refreshAll();
  marketReady=loadAll();hideHero(false);
- const action=new URLSearchParams(location.search).get('open');
+ const query=new URLSearchParams(location.search),action=query.get('open'),wanted=query.get('symbol');
  if(action==='login'&&!A())openModal('mLogin');
  if(innerWidth<=760)setView(action==='markets'?'markets':'trade');
  await marketReady;
+ if(wanted){const n=Object.keys(M).find(k=>M[k].short+'-USD'===wanted);if(n)select(n)}
  if(action==='social')openBoard();
  if(action==='duels')openDuels();
  if(action==='proof')openLab('proof');

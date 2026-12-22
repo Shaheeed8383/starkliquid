@@ -1,29 +1,25 @@
-# Premium redesign (December 2026)
+# Pro Desk terminal redesign (December 2026)
 
-Styling and layout only. No trading maths, API, auth, anchoring or routes changed.
+Base: the live site, Worker version `a60c1f28` (branch `live-current`). The server source in this branch was rebuilt and compared with the deployed Worker bundle: identical apart from the source map comment.
 
-## Files
+## Different from live
+- `public/assets/pro-desk.css`: terminal styles. Every rule is prefixed with `:is(html,#sl)` so it outranks the older inline theme styles. Keep the prefix on new rules.
+- `public/terminal.html`: labels, and the rebuilt script reference.
+- `src/terminal.js` and the built `public/assets/terminal-*.js`:
+  - order button and liquidation note text
+  - `/terminal?open=markets&symbol=ETH-USD` now opens that market (used by "Try a demo trade")
+- `scripts/check.test.mjs`: the two home page tests now describe the current home page.
 
-- `public/assets/pro-desk.css` – Pro Desk terminal styles. Every rule is prefixed with `:is(html,#sl)` so it outranks the older inline theme styles in `terminal.html` (same weight as one extra ID). Keep the prefix on new rules.
-- `public/assets/home-premium.css` – new premium layer for the home page, loaded after `home-products.css`. Same prefix rule.
-- `public/index.html` – loads Cormorant Garamond + Inter and `home-premium.css`; adds a "How it works" button; feature icons are now numerals I–IV; "Trading duels" renamed "Trading challenges".
-- `public/terminal.html` – leverage chips use `×`; "Max win · 25× cap" and "Open fee 0.01%" labels; footer note no longer bold; points at the rebuilt terminal bundle.
-- `src/terminal.js` – display text only: the liquidation note is now an amber callout (distance %, collateral at risk, small bar) and the order button reads "Long BTC · 20× · $2,000" (no ▲/▼). Rebuilt with `npm run build:terminal`.
+The home page (`index.html`, `home-v3.css`), `stats.html`, server code and `wrangler.json` match live.
 
-## Terminal changes
-
-- Header tabs use a thin underline; mark price is large mono.
-- Order book: asks red, bids green, softer depth bars.
-- Order panel: Long/Short pill, Market/Limit text tabs, underline collateral input, equal-width % and leverage chips, thin slider with flat thumb, wing graphic hidden, Degen challenge and TP/SL as matching toggle rows, plain summary rows, amber liquidation callout, pale pill order button.
-- Positions bar flattened; market picker popover flattened (hairline rows, text filter tabs).
-- Phone: fixed the full order sheet (blocks were laid out side by side and hidden fields such as Limit price, TP/SL and Refill were showing). Bottom tab bar highlight simplified.
+## Fixed
+- Squeezed % and leverage buttons, white Degen checkbox, chrome slider.
+- 24h change was always red, even when the price was up.
+- Phone: broken full order sheet, dimmed chart, cut-off balance.
+- Tablet: clipped market bar and account button.
 
 ## Checked
-
-- `npm test` passes (25/25).
-- Local preview at 1440, 1280 and 390 px wide with mocked Hyperliquid data: terminal, limit + TP/SL state, market picker, phone order sheet, home page. No console errors.
+Local copy with sample prices at 1440, 1280, 1040, 820, 390 and 360 px. Logged out and logged in: new Shadow ID, market order, sealed receipt, open position, Degen on and off.
 
 ## Not checked
-
-- Logged-in states (open positions, history, PnL cards), Degen mode on, modals (leaderboard, login, learn) – these keep their previous look.
-- Real Hyperliquid data and real devices (Safari/iOS).
+Real Hyperliquid data with this build, Safari/iOS, closing a trade, History and PnL cards. Pop-up windows keep their earlier look.
