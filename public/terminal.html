@@ -12,10 +12,14 @@
   if(pending)return pending;
   if(document.readyState==='loading')return new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true})).then(start);
   pending=new Promise((resolve,reject)=>{
-   const script=document.createElement('script');script.src=bundle.dataset.src;
-   script.onload=()=>{ready=true;document.removeEventListener('click',capture,true);resolve()};
-   script.onerror=()=>{script.remove();pending=null;reject(Error('Connection interrupted. Tap to retry.'))};
-   document.head.append(script)
+   // A missing file can stay in the browser cache, so each retry asks with a fresh address.
+   const load=tries=>{
+    const script=document.createElement('script');script.src=bundle.dataset.src+(tries?'?retry='+Date.now():'');
+    script.onload=()=>{ready=true;document.removeEventListener('click',capture,true);resolve()};
+    script.onerror=()=>{script.remove();if(tries<3){setTimeout(load,tries*1500,tries+1);return}pending=null;reject(Error('Connection interrupted. Tap to retry.'))};
+    document.head.append(script)
+   };
+   load(0)
   });return pending
  }
  function capture(e){
