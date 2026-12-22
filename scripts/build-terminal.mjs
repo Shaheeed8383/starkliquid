@@ -1,7 +1,9 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {transformSync} from 'esbuild';
-const source=readFileSync('src/terminal.js','utf8');
+const main=readFileSync('src/terminal.js','utf8');
+if(main.split('/*@fx*/').length!==2)throw Error('Effects marker missing');
+const source=main.replace('/*@fx*/',()=>readFileSync('src/fx.js','utf8'));
 const code=transformSync(source,{minify:true,target:'es2022',legalComments:'none'}).code;
 const name='terminal-'+createHash('sha256').update(code).digest('hex').slice(0,16)+'.js';
 writeFileSync('public/assets/'+name,code);

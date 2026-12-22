@@ -1,0 +1,147 @@
+/* ---------- terminal effects: personal masks, price light, danger mode, holographic card ----------
+   Inserted into terminal.js by scripts/build-terminal.mjs. Decoration only: nothing here changes
+   prices, orders or results. */
+
+// Personal masks. The only input is the name already shown on screen. With Shadow on that is the
+// daily codename, so the mask changes with it every day and cannot link one day to the next.
+const MASK_TONES=[['#cdbdf2','#7d57c8'],['#9fe8ff','#2f7fb8'],['#7fd8b0','#1f8a66'],['#ffb38a','#c2502e'],['#ff9ccb','#b03a86'],['#ffe08a','#b98219'],['#a8b8ff','#4457d6'],['#ff8f8f','#b32f45'],['#c7f58a','#5d9a24'],['#e6e1ee','#7b7488'],['#8ff0e0','#1b8f8c'],['#e3a6ff','#8a35c4']];
+const MASK_HOODS=['M50 4C30 6 17 26 13 52C10 71 14 86 22 97L50 97Z','M50 3L27 17L12 46L16 78L27 97L50 97Z','M50 2C44 10 24 15 16 38C9 60 13 82 25 97L50 97Z','M50 9C26 9 12 27 12 54C12 74 17 88 25 97L50 97Z','M50 2L43 13L33 7L28 20C16 32 11 47 12 60C13 77 18 88 26 97L50 97Z'];
+const MASK_FACES=['M50 24C38 25 29 32 27 45C26 61 37 77 50 87Z','M50 23L31 30L27 50L34 69L50 86Z','M50 25C36 25 28 35 28 50C28 66 38 80 50 84Z','M50 22L35 28L26 43L33 61L43 71L46 86L50 88Z'];
+const MASK_EYES=[
+ 'M30 43C36 46 42 50 44 57','M31 49L45 54L43 57L33 54Z','M31 52C34 46 42 46 45 53','M31 46L45 52M33 53L44 57',
+ 'M34 45L42 53L34 56Z','M38 44L38 58','M29 48L47 48L46 54L32 54Z','M31 55C35 57 41 57 45 51'];
+const MASK_FILLED=new Set([1,4,6]);
+const MASK_MARKS=['','M34 62L42 74','M50 28L45 35L50 42','M33 60L38 60L41 66M36 66L42 73','M38 62L38 72M42 64L42 77','M45 62L50 67M45 69L50 74','M32 36C38 32 44 32 50 35','M50 27L50 45M44 66L50 66','M36 63a1.4 1.4 0 1 0 .1 0M40 69a1.4 1.4 0 1 0 .1 0M44.5 75a1.4 1.4 0 1 0 .1 0'];
+const MASK_PLATES=[['#2b2736','#09080d'],['#4a4458','#14121b'],['#dcd6e6','#8d8699'],['#3a2a5c','#0e0a18']];
+function maskHash(name){
+ let a=0xdeadbeef,b=0x41c6ce57;
+ for(const ch of String(name)){const c=ch.codePointAt(0);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
+ a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);
+ let s=(a^b)>>>0;
+ return n=>{s=s+0x6d2b79f5>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)%n}
+}
+let maskUid=0;
+function maskSvg(name,size=22){
+ const r=maskHash(name),[light,deep]=MASK_TONES[r(MASK_TONES.length)],[p0,p1]=MASK_PLATES[r(MASK_PLATES.length)],hood=MASK_HOODS[r(MASK_HOODS.length)],face=MASK_FACES[r(MASK_FACES.length)],eye=r(MASK_EYES.length),mark=MASK_MARKS[r(MASK_MARKS.length)],id='mk'+(++maskUid);
+ const pale=p0==='#dcd6e6',ink=pale?deep:light;
+ const half=`<path d="${hood}" fill="url(#${id}h)"/><path d="${hood.slice(0,-1)}" fill="none" stroke="${light}" stroke-opacity=".5" stroke-width="1.3"/><path d="${face}" fill="#050408" transform="translate(-3.5 -3.4) scale(1.07)"/><path d="${face}" fill="url(#${id}f)"/>${mark?`<path d="${mark}" fill="none" stroke="${ink}" stroke-opacity=".62" stroke-width="1.8" stroke-linecap="round"/>`:''}<path d="${MASK_EYES[eye]}" fill="${MASK_FILLED.has(eye)?ink:'none'}" stroke="${ink}" stroke-width="${MASK_FILLED.has(eye)?1:3.4}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ return `<svg class="maskId" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${id}h" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${deep}"/><stop offset=".55" stop-color="#1a1524"/><stop offset="1" stop-color="#0a0810"/></linearGradient><linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p0}"/><stop offset="1" stop-color="${p1}"/></linearGradient></defs><g>${half}</g><g transform="translate(100 0) scale(-1 1)">${half}</g></svg>`;
+}
+const maskTone=name=>MASK_TONES[maskHash(name)(MASK_TONES.length)][0];
+async function maskImage(name,size){
+ const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(maskSvg(name,size));
+ try{await i.decode();return i}catch{return null}
+}
+async function drawCardMask(g,name){
+ const img=await maskImage(name,600);if(!img)return;
+ const tone=maskTone(name),x=932,y=322;
+ const halo=g.createRadialGradient(x,y,20,x,y,250);halo.addColorStop(0,tone+'5c');halo.addColorStop(1,tone+'00');
+ g.fillStyle=halo;g.fillRect(x-250,y-250,500,500);
+ g.save();g.lineWidth=2;g.strokeStyle=tone+'66';g.beginPath();g.arc(x,y,196,0,7);g.stroke();
+ g.setLineDash([2,11]);g.strokeStyle=tone+'aa';g.beginPath();g.arc(x,y,210,0,7);g.stroke();g.restore();
+ g.drawImage(img,x-160,y-168,320,320);
+}
+
+const fxStill=()=>document.documentElement.matches('.still')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* Light on the live price. The trail follows the real closes on the chart. */
+const glow={cv:null,g:null,y:null,pulses:[],raf:0,last:0,avg:0,px:0,mkt:''};
+function glowMount(){
+ if(glow.cv||!chart)return;
+ const cv=document.createElement('canvas');cv.id='priceGlow';cv.setAttribute('aria-hidden','true');$('chart').append(cv,$('dangerPill'));glow.cv=cv;glow.g=cv.getContext('2d');
+ chart.timeScale().subscribeVisibleLogicalRangeChange(glowWake);
+ $('chart').addEventListener('pointermove',e=>{if(e.buttons)glowWake()},{passive:true});
+ $('chart').addEventListener('wheel',()=>glowWake(),{passive:true});
+ if('ResizeObserver' in window)new ResizeObserver(()=>glowWake()).observe($('chart'));
+}
+function glowPrice(){
+ const px=candles[candles.length-1]?.c;if(!(px>0))return;
+ const key=cur+'|'+iv;
+ if(glow.mkt!==key){glow.mkt=key;glow.px=px;glow.avg=0;glow.y=null;glow.pulses=[]}
+ const move=Math.abs(px/glow.px-1);
+ // A pulse marks a tick well above the recent average, so quiet markets stay quiet.
+ if(move>0){if(glow.avg&&move>glow.avg*2.6&&!fxStill())glow.pulses.push({t:performance.now(),up:px>glow.px});if(glow.pulses.length>3)glow.pulses.shift();glow.avg=glow.avg?glow.avg*.94+move*.06:move;glow.px=px}
+ glowWake();
+}
+function glowWake(){if(!glow.raf&&glow.cv&&!document.hidden)glow.raf=requestAnimationFrame(glowFrame)}
+function glowFrame(now){
+ glow.raf=0;const {cv,g}=glow;if(!cv)return;
+ const ts=chart.timeScale(),host=$('chart'),w=ts.width(),h=host.clientHeight-ts.height(),r=Math.min(devicePixelRatio||1,2);
+ if(w<40||h<40)return;
+ if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r);cv.style.width=w+'px';cv.style.height=h+'px'}
+ g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);
+ const n=candles.length;if(!n||loadedFor!==cur+'|'+iv)return;
+ const end=candles[n-1],hx=ts.timeToCoordinate(T(end)),target=cs.priceToCoordinate(end.c);
+ if(hx==null||target==null){glow.y=null;return}
+ const dt=Math.min(.1,(now-glow.last)/1000);glow.last=now;
+ const still=fxStill();
+ if(glow.y==null||still||Math.abs(glow.y-target)>h*.5)glow.y=target;else glow.y+=(target-glow.y)*(1-Math.exp(-dt*11));
+ const moving=Math.abs(glow.y-target)>.3,y=glow.y,rgb=end.c>=end.o?'127,216,176':'240,138,138';
+ const pts=[];
+ for(let i=Math.max(0,n-26);i<n-1;i++){const X=ts.timeToCoordinate(T(candles[i])),Y=cs.priceToCoordinate(candles[i].c);if(X!=null&&Y!=null)pts.push([X,Y])}
+ pts.push([hx,y]);
+ g.save();g.beginPath();g.rect(0,0,w,h);g.clip();g.globalCompositeOperation='lighter';g.lineJoin=g.lineCap='round';
+ if(pts.length>1&&hx-pts[0][0]>4){
+  const fade=a=>{const f=g.createLinearGradient(pts[0][0],0,hx,0);f.addColorStop(0,`rgba(${rgb},0)`);f.addColorStop(1,`rgba(${rgb},${a})`);return f};
+  g.beginPath();pts.forEach(([X,Y],i)=>i?g.lineTo(X,Y):g.moveTo(X,Y));
+  for(const [lw,a] of [[13,.07],[7,.12],[3,.26],[1.3,.8]]){g.lineWidth=lw;g.strokeStyle=fade(a);g.stroke()}
+ }
+ if(w-hx>2){
+  const f=g.createLinearGradient(hx,0,w,0);f.addColorStop(0,`rgba(${rgb},.75)`);f.addColorStop(1,`rgba(${rgb},.12)`);
+  g.fillStyle=f;g.fillRect(hx,y-.6,w-hx,1.2);
+  const s=g.createLinearGradient(0,y-9,0,y+9);s.addColorStop(0,`rgba(${rgb},0)`);s.addColorStop(.5,`rgba(${rgb},.13)`);s.addColorStop(1,`rgba(${rgb},0)`);g.fillStyle=s;g.fillRect(hx,y-9,w-hx,18);
+ }
+ const dot=g.createRadialGradient(hx,y,0,hx,y,17);dot.addColorStop(0,'rgba(255,255,255,.95)');dot.addColorStop(.16,`rgba(${rgb},.85)`);dot.addColorStop(.42,`rgba(${rgb},.24)`);dot.addColorStop(1,`rgba(${rgb},0)`);
+ g.fillStyle=dot;g.fillRect(hx-17,y-17,34,34);
+ glow.pulses=glow.pulses.filter(p=>now-p.t<1100);
+ for(const p of glow.pulses){const k=Math.max(0,(now-p.t)/1100),e=1-(1-k)**3;g.strokeStyle=`rgba(${p.up?'127,216,176':'240,138,138'},${.75*(1-k)})`;g.lineWidth=1.6*(1-k)+.4;g.beginPath();g.arc(hx,y,6+e*46,0,7);g.stroke()}
+ g.restore();
+ if(moving||glow.pulses.length)glowWake();
+}
+
+/* Danger mode: the edges redden as the closest open position nears liquidation. */
+let dangerStep=-1;
+function paintDanger(){
+ const a=A(),box=$('danger');if(!box)return;
+ let worst=null;
+ for(const p of a?.pos||[]){
+  const m=M[p.m];if(!m||!(m.px>0)||!(p.liq>0)||p.entry===p.liq)continue;
+  const left=(m.px-p.liq)/(p.entry-p.liq);
+  if(!worst||left<worst.left)worst={left,p,m,away:Math.abs(m.px/p.liq-1)*100};
+ }
+ // 1 at entry, 0 at liquidation. Nothing shows until half of the room is gone.
+ const level=worst?Math.min(1,Math.max(0,(.5-worst.left)/.5)):0;
+ box.style.setProperty('--danger',level.toFixed(3));
+ box.classList.toggle('beat',level>.6);
+ $('dangerPill').hidden=!level;
+ const stepNow=level<=0?0:level<.6?1:level<.85?2:3;
+ box.hidden=!level;
+ if(!level){dangerStep=0;return}
+ const hide=document.body.classList.contains('stealth'),pill=$('dangerPill');
+ const text=hide?'A position is close to liquidation':`${worst.m.short} ${worst.p.s>0?'Long':'Short'} · ${worst.away.toFixed(worst.away<1?2:1)}% from liquidation`;
+ if(pill.textContent!==text)pill.textContent=text;
+ // Screen readers hear each stage once, not every tick.
+ if(stepNow>dangerStep&&stepNow>1)$('dangerSay').textContent=text;
+ dangerStep=stepNow;
+}
+
+/* Holographic result card: foil and shine follow the pointer, or the phone's tilt. */
+function holoCard(){
+ const box=document.querySelector('#mCard .motionFrame');if(!box)return;
+ const foil=document.createElement('i'),shine=document.createElement('i');foil.className='holoFoil';shine.className='holoShine';foil.setAttribute('aria-hidden','true');shine.setAttribute('aria-hidden','true');box.append(foil,shine);box.classList.add('holo');
+ const open=()=>$('mCard').classList.contains('open');
+ const set=(x,y,on)=>{box.style.setProperty('--hx',x.toFixed(3));box.style.setProperty('--hy',y.toFixed(3));box.classList.toggle('lit',on)};
+ set(.5,.5,false);
+ box.addEventListener('pointermove',e=>{if(fxStill())return;const b=box.getBoundingClientRect();set(Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),Math.min(1,Math.max(0,(e.clientY-b.top)/b.height)),true)},{passive:true});
+ box.addEventListener('pointerleave',()=>set(.5,.5,false));
+ let base=null,listening=false;
+ const tilt=e=>{if(!open()||fxStill()||e.gamma==null)return;if(!base)base=[e.gamma,e.beta];
+  base[0]+=(e.gamma-base[0])*.01;base[1]+=(e.beta-base[1])*.01;
+  set(Math.min(1,Math.max(0,.5+(e.gamma-base[0])/44)),Math.min(1,Math.max(0,.5+(e.beta-base[1])/44)),true)};
+ const listen=()=>{if(listening)return;listening=true;addEventListener('deviceorientation',tilt)};
+ const D=window.DeviceOrientationEvent;
+ if(!D||!matchMedia('(pointer: coarse)').matches)return;
+ // iPhones ask before sharing motion, and only after a tap on the card.
+ if(D.requestPermission)box.addEventListener('click',()=>{if(!listening&&!fxStill())D.requestPermission().then(s=>{if(s==='granted')listen()}).catch(()=>{})});
+ else listen();
+}

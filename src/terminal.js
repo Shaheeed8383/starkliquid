@@ -3,6 +3,7 @@
 const API='https://api.hyperliquid.xyz/info',WS='wss://api.hyperliquid.xyz/ws',SITE=location.host;
 const MAXWIN=25,FEE=.0001,START=10000;
 const $=id=>document.getElementById(id),qa=(s,r=document)=>[...r.querySelectorAll(s)];
+/*@fx*/
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dp=p=>p>=1000?1:p>=100?2:p>=1?4:p>=.01?5:7;
 const fmtP=p=>p==null||!isFinite(p)?'—':(+p).toLocaleString('en-US',{minimumFractionDigits:Math.min(2,dp(p)),maximumFractionDigits:dp(p)});
@@ -563,6 +564,7 @@ if(LC){
     toggle(store[id]??(id!=='sma50'));
     $(id).onclick=()=>{store[id]=$(id).getAttribute('aria-pressed')!=='true';toggle(store[id]);save()}
   }
+  glowMount();
   $('fit').onclick=()=>{cs.priceScale().applyOptions({autoScale:true});chart.timeScale().fitContent()};
   const marks=new Map();let drawn=[],drawing=false;
   function arm(on){drawing=on;$('level').textContent=on?'Tap price':'+ Level';$('level').setAttribute('aria-pressed',String(on))}
@@ -689,14 +691,14 @@ function setAll(){
   emaArr=[];candles.forEach((c,i)=>emaArr.push(i?c.c*K+emaArr[i-1]*(1-K):c.c));
   sma.setData(candles.slice(49).map((_,i)=>avg50(i+49)));cs.setData(candles.map(bar));vs.setData(candles.map(vbar));
   es.setData(candles.map((c,i)=>({time:T(c),value:emaArr[i]})).slice(20));
-  chart.timeScale().scrollToRealTime();lineKey='-';syncLines();legend(null);
+  chart.timeScale().scrollToRealTime();lineKey='-';syncLines();legend(null);glowPrice();
 }
 function updLast(){
   if(!cs||!candles.length)return;const i=candles.length-1,c=candles[i];
   while(emaArr.length<candles.length)emaArr.push(c.c);
   emaArr[i]=i?c.c*K+emaArr[i-1]*(1-K):c.c;
   try{if(i>=49)sma.update(avg50(i));cs.update(bar(c));vs.update(vbar(c));if(i>=20)es.update({time:T(c),value:emaArr[i]})}catch(e){}
-  legend(null);
+  legend(null);glowPrice();
 }
 function legend(d){
   const c=d?{o:d.open,h:d.high,l:d.low,c:d.close}:candles[candles.length-1];
@@ -744,7 +746,7 @@ function tick(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
   qa(welcome?'#hTick [data-ch]':'#pins [data-ch],#tape [data-ch]').forEach(el=>{const m=M[el.dataset.ch];if(m){const c=chg(m),next=pct(c);if(el.textContent===next&&el.classList.contains(c>=0?'up':'dn'))return;el.textContent=next;el.classList.toggle('up',c>=0);el.classList.toggle('dn',c<0)}});
   hdr();const m=M[cur],l=candles[candles.length-1];
   if(m&&l&&l.c!==m.px&&loadedFor===cur+'|'+iv){l.c=m.px;l.h=Math.max(l.h,m.px);l.l=Math.min(l.l,m.px);updLast()}
-  engine();syncLines();calc();renderTbl();if(duelCtx)paintDuelBar();{const a=A(),k=a?a.pos.map(p=>p.m).concat(a.ord.map(o=>o.m)).join():'';if(k!==tick.k){tick.k=k;resubBbo()}}if($('mPos').classList.contains('open'))paintManage();})}
+  engine();syncLines();calc();renderTbl();paintDanger();if(duelCtx)paintDuelBar();{const a=A(),k=a?a.pos.map(p=>p.m).concat(a.ord.map(o=>o.m)).join():'';if(k!==tick.k){tick.k=k;resubBbo()}}if($('mPos').classList.contains('open'))paintManage();})}
 function engine(){if(store.cur==='guest'&&mainAcct()?.reset<=Date.now()){requestSync();return}
   const a=A();if(!a)return;let hit=false;
   for(const o of a.ord){const m=M[o.m];if(m&&((o.s>0&&m.px<=o.px)||(o.s<0&&m.px>=o.px)))hit=true}
@@ -920,6 +922,7 @@ async function drawCard(){
   let sh=g.createLinearGradient(0,0,W,0);sh.addColorStop(0,'rgba(18,17,22,.97)');sh.addColorStop(.42,'rgba(18,17,22,.85)');sh.addColorStop(.75,'rgba(18,17,22,.15)');sh.addColorStop(1,'rgba(18,17,22,0)');g.fillStyle=sh;g.fillRect(0,0,W,H);
   let sb=g.createLinearGradient(0,440,0,H);sb.addColorStop(0,'rgba(18,17,22,0)');sb.addColorStop(1,'rgba(18,17,22,.9)');g.fillStyle=sb;g.fillRect(0,440,W,H-440);
   const rim=g.createLinearGradient(0,0,W,H);['#bbaeff','#ffe2ba','#ffb3e7','#98defe','#e5d9ff'].forEach((c,i)=>rim.addColorStop(i/4,c));g.strokeStyle=rim;g.lineWidth=3;g.beginPath();g.roundRect(4,4,W-8,H-8,28);g.stroke();
+  await drawCardMask(g,d.name);if(idPaint!==paintId)return;
   try{g.drawImage(await markImg(),46,34,80,80)}catch(e){}
   g.font='800 26px Manrope, sans-serif';g.fillStyle='#f3f1f6';g.textBaseline='alphabetic';g.fillText('STARKLIQUID',132,96);
   g.font='600 15px Manrope, sans-serif';g.fillStyle='#85878e';g.fillText(d.open?'OPEN POSITION':'CLOSED TRADE',132,120);
@@ -1346,7 +1349,7 @@ async function paintBoard(){
   const L=$('lbLogin');if(L)L.onclick=()=>{closeModal('mBoard');openModal('mLogin')};
   T.innerHTML=d.rows.length?`<table><tr><th>#</th><th>Trader</th><th>PnL</th><th>ROI</th><th>Win rate</th><th>Trades</th><th>Best trade</th></tr>${d.rows.map(r=>{
     const best=r.best?`${esc(M[r.best.m]?.short||String(r.best.m).split(':').pop())} ${lx(r.best.lev)} ${pct(r.best.roe)}`:'—';
-    return `<tr data-tk="${esc(r.key)}" class="${me&&me.key===r.key?'me':''}"><td><span class="rk ${r.rank<4?'g'+r.rank:''}">${r.rank}</span></td><td style="text-align:left">${r.shadow?MASKI+' ':''}<b>${esc(r.name)}</b>${r.sealed&&r.open?` <span class="dktag" title="Sealed open trades">${LOCKI}${r.open}</span>`:''}${r.refills?` <span class="mute" style="font-size:11px">· ${r.refills} refill${r.refills>1?'s':''}</span>`:''}</td><td class="num ${r.pnl>=0?'up':'dn'}">${sgnUsd(r.pnl)}</td><td class="num ${r.roi>=0?'up':'dn'}">${pct(r.roi)}</td><td class="num">${r.trades?Math.round(r.wins/r.trades*100)+'%':'—'}</td><td class="num">${r.trades}</td><td class="num mute">${best}</td></tr>`}).join('')}</table>`
+    return `<tr data-tk="${esc(r.key)}" class="${me&&me.key===r.key?'me':''}"><td><span class="rk ${r.rank<4?'g'+r.rank:''}">${r.rank}</span></td><td style="text-align:left">${maskSvg(r.name,26)} <b>${esc(r.name)}</b>${r.sealed&&r.open?` <span class="dktag" title="Sealed open trades">${LOCKI}${r.open}</span>`:''}${r.refills?` <span class="mute" style="font-size:11px">· ${r.refills} refill${r.refills>1?'s':''}</span>`:''}</td><td class="num ${r.pnl>=0?'up':'dn'}">${sgnUsd(r.pnl)}</td><td class="num ${r.roi>=0?'up':'dn'}">${pct(r.roi)}</td><td class="num">${r.trades?Math.round(r.wins/r.trades*100)+'%':'—'}</td><td class="num">${r.trades}</td><td class="num mute">${best}</td></tr>`}).join('')}</table>`
     :'<p class="empty">No ranked trades yet. Be the first.</p>';
   boardRows=d.rows;boardMe=me;
 }
@@ -1616,14 +1619,14 @@ function scramble(el,dur=800){if(RM||!el)return;const fin=el.dataset.txt||(el.da
   const step=now=>{const k=Math.min(1,(now-t0)/dur);el.textContent=[...fin].map((c,i)=>c===' '||i/fin.length<k?c:G[Math.floor(Math.random()*G.length)]).join('');if(k<1)requestAnimationFrame(step);else el.textContent=fin};requestAnimationFrame(step)}
 function paintShadow(){const a=mainAcct(),logged=a?.type==='privy',P=privOf(a);
   $('shBtn').classList.toggle('on',!logged||P.shadow);$('shTxt').textContent=!logged||P.shadow?'Shadow':'Public';
-  const mc=$('mCode');mc.hidden=!(logged&&P.shadow&&myAlias);if(!mc.hidden)mc.innerHTML=`${MASKI} Codename today: <b>${esc(myAlias)}</b>`;
+  const mc=$('mCode');mc.hidden=!(logged&&P.shadow&&myAlias);if(!mc.hidden)mc.innerHTML=`${maskSvg(myAlias,24)} Codename today: <b>${esc(myAlias)}</b>`;
   $('stProofBox')&&($('stProofBox').hidden=!logged)}
 function fillPriv(){const a=mainAcct(),logged=a?.type==='privy',P=privOf(a);
   $('pvShadow').checked=P.shadow;$('pvSealed').checked=P.sealed;$('nick').disabled=!logged;$('nick').value=logged?a.name:'';$('pvShadow').disabled=$('pvSealed').disabled=!logged;
   $('pvStealth').checked=document.body.classList.contains('stealth');
   $('pvWho').innerHTML=!logged?'<div class="pvwho"><small>You are not logged in</small><b>Shadow by default</b><small>Log in and you get a codename automatically.</small></div>'
-    :P.shadow?`<div class="pvwho"><small>Today you appear as</small><b id="pvAlias">${esc(myAlias||'…')}</b><small>A new codename every day at 00:00 ET. Nobody can link codenames to you or to each other.</small></div>`
-    :`<div class="pvwho"><small>Shadow mode is off. Other players see</small><b>${esc(a.name)}</b></div>`;
+    :P.shadow?`<div class="pvwho hasMask">${maskSvg(myAlias||'…',84)}<small>Today you appear as</small><b id="pvAlias">${esc(myAlias||'…')}</b><small>A new codename and mask every day at 00:00 ET. Nobody can link codenames to you or to each other.</small></div>`
+    :`<div class="pvwho hasMask">${maskSvg(a.name,84)}<small>Shadow mode is off. Other players see</small><b>${esc(a.name)}</b></div>`;
   $('pvDataControls').hidden=!logged;$('pvExport').disabled=$('pvDelete').disabled=!logged;$('pvDelete').classList.remove('arm');$('pvDelete').textContent='Delete my account';$('pvDelNote').textContent='';
   scramble($('pvAlias'),700)}
 function openPriv(){fillPriv();openModal('mPrivacy')}
@@ -2030,6 +2033,7 @@ async function startTerminal(){
  setTimeout(checkLiveDuel,1500)
 }
 async function init(){
+ holoCard();
  paintAcct();refreshAll();
  marketReady=loadAll();hideHero(false);
  const query=new URLSearchParams(location.search),action=query.get('open'),wanted=query.get('symbol');

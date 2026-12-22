@@ -122,3 +122,19 @@ h1 em{white-space:nowrap}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.desktopNav a,.login,.button,.footerBrand{transition:none}.button:hover{transform:none}}
 @media(prefers-reduced-motion:no-preference){.heroCopy,.heroArt,.stats,.section{animation:softReveal .7s ease both}@keyframes softReveal{from{opacity:.72;translate:0 7px}to{opacity:1;translate:0 0}}}
 @media(forced-colors:active){.button,.archFrame,.receipt,.stats,.terminalShot,.feature,.step{border:1px solid CanvasText}.hero h1 em,.centerIntro h2 em,.howTitle h2 em,.closing em{color:CanvasText}}
+
+/* Live effects (home-fx.js) */
+.shell{position:relative;z-index:1}
+.streams{position:absolute;z-index:0;top:82px;left:0;width:100%;height:690px;pointer-events:none;
+ -webkit-mask-image:linear-gradient(90deg,#0007,#0009 45%,#000 62%),linear-gradient(#0000,#000 14%,#000 72%,#0000);-webkit-mask-composite:source-in;
+ mask-image:linear-gradient(90deg,#0007,#0009 45%,#000 62%),linear-gradient(#0000,#000 14%,#000 72%,#0000);mask-composite:intersect}
+.archFrame{position:relative}
+.archFrame.isLive{background:linear-gradient(180deg,#0c0b11b3,#0c0b11d9);box-shadow:0 0 90px -30px #7d57c890,inset 0 0 60px #0006}
+.archFrame.isLive img{visibility:hidden}
+.maskLive{position:absolute;inset:0;width:100%;height:100%}
+.heroArt .receipt{backdrop-filter:blur(8px)}
+.liveStrip{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:30px;color:var(--faint);font:400 11px/1.5 var(--mono);letter-spacing:.06em}
+.liveStrip b{font-weight:500;font-variant-numeric:tabular-nums}.liveStrip .up{color:var(--profit)}.liveStrip .down{color:var(--loss)}
+.enterShadow{position:fixed;inset:0;z-index:99;width:100vw;height:100dvh}
+@media(max-width:620px){.streams{top:72px;height:860px;-webkit-mask-image:linear-gradient(#0000,#0006 14%,#0006 46%,#000 58%,#000 74%,#0000);mask-image:linear-gradient(#0000,#0006 14%,#0006 46%,#000 58%,#000 74%,#0000)}.liveStrip{gap:6px 16px;margin-top:20px}}
+@media(prefers-reduced-motion:reduce){.streams,.maskLive{display:none}.archFrame.isLive img{visibility:visible}}

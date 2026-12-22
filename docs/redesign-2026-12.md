@@ -23,3 +23,10 @@ Local copy with sample prices at 1440, 1280, 1040, 820, 390 and 360 px. Logged o
 
 ## Not checked
 Real Hyperliquid data with this build, Safari/iOS, closing a trade, History and PnL cards. Pop-up windows keep their earlier look.
+
+## Live effects (22 December 2026)
+
+- `public/assets/home-fx.js` (loaded by `index.html`): the living mask (WebGL, uses `shadow-depth.webp`), market streams drawn from real 24 hour Hyperliquid prices, and the "enter the shadow" transition. If prices fail, the streams stay hidden.
+- `src/fx.js`: personal masks, light on the live price, danger mode and the holographic result card. `npm run build:terminal` inserts it into `src/terminal.js` at the `/*@fx*/` marker.
+- Masks are made only from the name shown on screen. With Shadow mode on that is the daily codename, so a mask cannot link one day to the next. Do not base masks on the Shadow ID.
+- Effects switch off when the device asks for reduced motion. Danger mode still shows its text and a steady red edge.

@@ -83,6 +83,7 @@ fetch('/api/public/stats',{headers:{accept:'application/json'}}).then(response=>
   document.querySelector('[data-stat="receiptsAnchored"]').textContent=Number(data.receiptsAnchored).toLocaleString();
   document.querySelector('#platformStats').hidden=false;
 }).catch(()=>{document.querySelector('#platformStats').hidden=true});
+import('/assets/home-fx.js').catch(()=>{});
 </script>
 </body>
 </html>
