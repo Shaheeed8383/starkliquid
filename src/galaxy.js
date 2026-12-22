@@ -9,7 +9,7 @@ function galaxyInit(){
  document.body.append(box);const cv=box.querySelector('canvas');gx.box=box;gx.cv=cv;gx.g=cv.getContext('2d');
  for(const b of [$('galaxyOpen'),$('galaxyPick'),$('galaxyLab')])if(b)b.onclick=openGalaxy;
  box.querySelector('[data-gx-close]').onclick=()=>box.classList.remove('open');
- new MutationObserver(()=>{if(!box.classList.contains('open')&&gx.open){gx.open=false;cancelAnimationFrame(gx.raf);gx.ptr.clear();gx.back?.focus?.({preventScroll:true})}}).observe(box,{attributes:true,attributeFilter:['class']});
+ new MutationObserver(()=>{if(!box.classList.contains('open')&&gx.open){gx.open=false;cancelAnimationFrame(gx.raf);gx.raf=0;gx.ptr.clear();gx.back?.focus?.({preventScroll:true})}}).observe(box,{attributes:true,attributeFilter:['class']});
  $('gxCats').onclick=e=>{const b=e.target.closest('[data-cat]');if(!b)return;gx.cat=b.dataset.cat;$('gxCats').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));gxHits();gxWake()};
  $('gxFind').oninput=()=>{gx.find=$('gxFind').value.trim().toLowerCase();gxHits();gxWake()};
  $('gxFind').onkeydown=e=>{if(e.key==='Enter'){const m=gxMatch()[0];if(m)gxGo(m)}};
