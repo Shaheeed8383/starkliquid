@@ -54951,7 +54951,26 @@ function createRemoteJWKSet(url, options) {
 }
 
 // netlify/functions/api.mjs
-import { createHash as createHash2, createHmac as createHmac2, randomBytes as randomBytes4 } from "node:crypto";
+import { createHash as createHash2, createHmac as createHmac2, randomBytes as randomBytes4, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+
+// netlify/functions/starknet-config.mjs
+var DEFAULT_RPC = { mainnet: "https://api.zan.top/public/starknet-mainnet", sepolia: "https://api.zan.top/public/starknet-sepolia" };
+function starknetConfig(env = process.env) {
+  const raw = String(env.STARK_NETWORK || "sepolia").trim().toLowerCase();
+  const network = ["mainnet", "sepolia", "devnet"].includes(raw) ? raw : "sepolia";
+  const fallback = DEFAULT_RPC[network] || "";
+  return {
+    network,
+    rpc: env.STARK_RPC || fallback,
+    publicRpc: env.STARK_PUBLIC_RPC || fallback,
+    address: env.STARK_ACCOUNT_ADDRESS || "",
+    key: env.STARK_PRIVATE_KEY || "",
+    contract: env.STARK_ANCHOR_CONTRACT || "",
+    explorer: network === "sepolia" ? "https://sepolia.voyager.online" : network === "mainnet" ? "https://voyager.online" : ""
+  };
+}
+
+// netlify/functions/api.mjs
 var START = 1e4;
 var MAXWIN = 25;
 var FEE = 1e-4;
@@ -55095,7 +55114,7 @@ function closeInto(a, p, exit, why, frac = 1, at = Date.now()) {
     p.col -= col;
     p.fee = (p.fee || 0) * (1 - part);
   }
-  const h = { id: uid(), m: p.m, s: p.s, lev: p.lev, col, entry: p.entry, exit, pnl, why, part: part < 1 ? part : void 0, t0: p.t, t: at, seal: p.seal, salt: p.salt };
+  const h = { id: uid(), m: p.m, s: p.s, lev: p.lev, col, entry: p.entry, exit, pnl, why, moved5: !!p.moved5, part: part < 1 ? part : void 0, t0: p.t, t: at, seal: p.seal, salt: p.salt };
   a.hist.unshift(h);
   a.hist = a.hist.slice(0, 300);
   a.realized += pnl;
@@ -55219,7 +55238,9 @@ async function settleLive(a, cache2) {
       continue;
     }
     const L = p.s > 0, cap = capOf(p.entry, p.lev, p.s);
-    if (L ? px <= p.liq : px >= p.liq) closeInto(a, p, p.liq, "liq");
+    const liqHit = L ? px <= p.liq : px >= p.liq;
+    if (!liqHit && p.entry > 0 && Math.abs(px / p.entry - 1) >= 0.05) p.moved5 = true;
+    if (liqHit) closeInto(a, p, p.liq, "liq");
     else if (p.sl && (L ? px <= p.sl : px >= p.sl)) closeInto(a, p, p.sl, "sl");
     else if (p.tp && (L ? px >= p.tp : px <= p.tp) && (L ? p.tp <= cap : p.tp >= cap)) closeInto(a, p, p.tp, "tp");
     else if (L ? px >= cap : px <= cap) closeInto(a, p, cap, "cap");
@@ -55237,6 +55258,20 @@ async function apply(a, act, body, cache2) {
   switch (act) {
     case "me":
       return;
+    case "onboarding": {
+      a.onboardingDone = true;
+      a.onboardingDoneAt = Date.now();
+      return;
+    }
+    case "journal": {
+      const h = a.hist.find((x) => x.id === +body.id);
+      if (!h) throw new HttpErr(404, "Closed trade not found");
+      const note = String(body.note || "").trim();
+      if (note.length > 500) throw new HttpErr(400, "Journal notes are limited to 500 characters");
+      if (note) h.note = note;
+      else delete h.note;
+      return;
+    }
     case "privacy": {
       a.priv = { shadow: !!body.shadow, sealed: !!body.sealed };
       if (a.priv.sealed) a.pos.forEach(sealPos);
@@ -55249,7 +55284,8 @@ async function apply(a, act, body, cache2) {
       return;
     }
     case "open": {
-      const s = body.s === -1 ? -1 : 1, col = num(body.col, 1, 1e9), lev = Math.round(num(body.lev, 1, MAXLEV));
+      const maxLev = body.challenge === true ? MAXLEV : 100;
+      const s = body.s === -1 ? -1 : 1, col = num(body.col, 1, 1e9), lev = Math.round(num(body.lev, 1, maxLev));
       const fee = col * lev * FEE, tp = optPx(body.tp), sl = optPx(body.sl), px = await mid(cache2, body.m);
       if (col + fee > a.bal + 1e-9) throw new HttpErr(400, "Not enough balance");
       if (a.pos.length >= MAX_POS) throw new HttpErr(400, `Max ${MAX_POS} open positions`);
@@ -55319,7 +55355,7 @@ async function apply(a, act, body, cache2) {
       return;
     }
     case "refill": {
-      if (a.isDuel) throw new HttpErr(400, "No refills in a duel");
+      if (a.isDuel) throw new HttpErr(400, "Refills are unavailable during a trading challenge");
       if (a.pos.length || a.ord.length || a.bal >= 1) throw new HttpErr(400, "Refills are only for empty accounts");
       a.bal = START;
       a.refills += 1;
@@ -55375,6 +55411,31 @@ async function leaderboard(day) {
   const out2 = { t: Date.now(), day, players: rows.length, rows: rows.slice(0, 100).map((r, i) => ({ rank: i + 1, ...r, id: void 0, pk: void 0, key: r.pk || r.id.slice(-8) })) };
   await cache2.setJSON(ck, out2);
   return out2;
+}
+var periodBoardCache = /* @__PURE__ */ new Map();
+async function periodLeaderboard(period) {
+  const now = Date.now(), ttl = BOARD_TTL, hit = periodBoardCache.get(period);
+  if (hit && now - hit.t < ttl) return hit.data;
+  const start = now - (period === "week" ? 7 : 30) * 864e5, accounts = store("accounts"), keys = [];
+  for await (const page of accounts.list({ paginate: true })) keys.push(...page.blobs.map((x) => x.key));
+  const rows = [];
+  for (const id of keys.slice(0, 5e3)) {
+    const a = await accounts.get(id, { type: "json" });
+    if (!a) continue;
+    const history = (Array.isArray(a.hist) ? a.hist : []).filter((h) => +h.t >= start && +h.t <= now);
+    if (!history.length) continue;
+    const pnl = history.reduce((s, h) => s + (+h.pnl || 0), 0), wins = history.filter((h) => h.pnl > 0).length;
+    const bestTrade = history.reduce((best, h) => {
+      const roe = +h.col ? 100 * (+h.pnl || 0) / +h.col : 0;
+      return !best || roe > best.roe ? { m: h.m, lev: h.lev, roe } : best;
+    }, null);
+    const privacy = privOf(a), open = Array.isArray(a.pos) ? a.pos : [];
+    rows.push({ key: pubKey(id, a), name: pubName(id, a), shadow: privacy.shadow, sealed: privacy.sealed, pnl, roi: pnl / START * 100, trades: history.length, wins, best: bestTrade, refills: 0, open: open.length, pos: privacy.sealed ? [] : open.slice(0, 10).map((p) => ({ m: p.m, s: p.s, lev: p.lev, entry: p.entry, t: p.t })), seals: privacy.sealed ? open.slice(0, 10).map((p) => ({ seal: p.seal || null, t: p.t })) : [], t: now });
+  }
+  rows.sort((a, b) => b.pnl - a.pnl);
+  const data = { t: now, period, players: rows.length, rows: rows.slice(0, 100).map((r, i) => ({ rank: i + 1, ...r })) };
+  periodBoardCache.set(period, { t: now, data });
+  return data;
 }
 async function withJSON(st, key, fn, init) {
   for (let i = 0; i < 6; i++) {
@@ -55457,7 +55518,7 @@ async function duelRoute(req, parts, cache2) {
     return json({ duel: duelView(d2, id2.slice(-8)), me: id2.slice(-8) });
   }
   const did = String(parts[1] || "").replace(/[^a-z0-9]/g, "").slice(0, 20), act = parts[2] || "view";
-  if (!did) throw new HttpErr(404, "Duel not found");
+  if (!did) throw new HttpErr(404, "Challenge not found");
   if (act === "view" && req.method === "GET") {
     let viewer = null;
     if (req.headers.get("authorization")) {
@@ -55467,20 +55528,20 @@ async function duelRoute(req, parts, cache2) {
       }
     }
     let d2 = await st.get(did, { type: "json" });
-    if (!d2) throw new HttpErr(404, "Duel not found");
+    if (!d2) throw new HttpErr(404, "Challenge not found");
     if (d2.status === "live" && Date.now() >= d2.end) d2 = await withJSON(st, did, async (x) => await finishDuel(x, cache2) ? void 0 : false, null);
     return json({ duel: duelView(d2, viewer), me: viewer });
   }
   const id = await auth(req), body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
   let reply = null;
   const d = await withJSON(st, did, async (x) => {
-    if (!x) throw new HttpErr(404, "Duel not found");
+    if (!x) throw new HttpErr(404, "Challenge not found");
     if (act === "join") {
       if (x.players[id]) {
         reply = { joined: true };
         return false;
       }
-      if (x.status !== "open") throw new HttpErr(400, "This duel already has two players");
+      if (x.status !== "open") throw new HttpErr(400, "This challenge already has two players");
       const acct = await store("accounts").get(id, { type: "json" });
       x.players[id] = duelSub(acct ? pubName(id, acct) : "Trader " + id.slice(-4));
       x.status = "live";
@@ -55489,19 +55550,19 @@ async function duelRoute(req, parts, cache2) {
       return;
     }
     if (act === "cancel") {
-      if (x.by !== id || x.status !== "open") throw new HttpErr(400, "Only an unaccepted duel you created can be cancelled");
+      if (x.by !== id || x.status !== "open") throw new HttpErr(400, "Only an unaccepted challenge you created can be cancelled");
       x.status = "cancelled";
       return;
     }
     const p = x.players[id];
-    if (!p) throw new HttpErr(403, "You are not in this duel");
+    if (!p) throw new HttpErr(403, "You are not in this challenge");
     if (await finishDuel(x, cache2)) {
       reply = { ended: true };
       return;
     }
     if (x.status !== "live") {
       if (act === "me") return false;
-      throw new HttpErr(400, x.status === "open" ? "Waiting for your opponent to accept" : "This duel has ended");
+      throw new HttpErr(400, x.status === "open" ? "Waiting for your opponent to accept" : "This challenge has ended");
     }
     await settle(p);
     await settleLive(p, cache2);
@@ -55510,18 +55571,7 @@ async function duelRoute(req, parts, cache2) {
   if (act === "join") await indexDuel(id, did);
   return json({ duel: duelView(d, id.slice(-8)), account: d.players[id] || null, me: id.slice(-8), ...reply || {} });
 }
-var STARK = {
-  network: process.env.STARK_NETWORK === "sepolia" ? "sepolia" : process.env.STARK_NETWORK === "devnet" ? "devnet" : "mainnet",
-  rpc: process.env.STARK_RPC || "",
-  publicRpc: process.env.STARK_PUBLIC_RPC || "",
-  address: process.env.STARK_ACCOUNT_ADDRESS || "",
-  key: process.env.STARK_PRIVATE_KEY || "",
-  contract: process.env.STARK_ANCHOR_CONTRACT || ""
-};
-var DEFAULT_RPC = { mainnet: "https://api.zan.top/public/starknet-mainnet", sepolia: "https://api.zan.top/public/starknet-sepolia" };
-STARK.rpc ||= DEFAULT_RPC[STARK.network] || "";
-STARK.publicRpc ||= DEFAULT_RPC[STARK.network] || "";
-STARK.explorer = STARK.network === "sepolia" ? "https://sepolia.voyager.online" : STARK.network === "mainnet" ? "https://voyager.online" : "";
+var STARK = starknetConfig();
 var isEstimateErr = (e) => /estimateFee|simulateTransaction|compile Sierra|Cannot compile/i.test(String(e?.message || e));
 async function explicitBounds(provider) {
   const b = await provider.getBlockWithTxHashes("latest"), p = (k) => BigInt(b?.[k]?.price_in_fri || "0x0");
@@ -55567,6 +55617,7 @@ function merkleLayers(values) {
   return layers;
 }
 var rootFelt = (hex) => "0x" + hex.slice(0, 62);
+var explorerFor = (network) => network === "mainnet" ? "https://voyager.online" : network === "sepolia" ? "https://sepolia.voyager.online" : "";
 function merklePath(layers, idx) {
   const path = [];
   for (let d = 0; d < layers.length - 1; d++) {
@@ -55613,6 +55664,7 @@ async function runAnchor({ now = Date.now(), max = 24, settle: settle2 = 3 * 6e4
   };
   let c = STARK.contract ? { address: STARK.contract, network: STARK.network, ready: true } : await meta.get("anchorContract", { type: "json" });
   if (c && c.network !== STARK.network) c = null;
+  if (!c && STARK.network === "mainnet") return { ...out2, skipped: "Configure a pre-deployed mainnet anchor contract. Automatic contract deployment is disabled on mainnet." };
   if (c && !c.ready) {
     const r = await ok(c.deployTx, Math.min(8e3, left()));
     if (r === true) {
@@ -55702,7 +55754,7 @@ async function anchorRoute(req, parts, url) {
     for await (const page of ast.list({ paginate: true })) keys.push(...page.blobs.map((x) => x.key));
     const recent = keys.sort().reverse().slice(0, 48);
     const rows = await Promise.all(recent.map((k) => ast.get(k, { type: "json" })));
-    return json({ batches: rows.filter(Boolean), total: keys.length, contract: (await anchorContract())?.address || null, explorer: STARK.explorer, network: STARK.network });
+    return json({ batches: rows.filter(Boolean).map((b) => ({ ...b, explorer: explorerFor(b.network || STARK.network) })), total: keys.length, contract: (await anchorContract())?.address || null, explorer: STARK.explorer, network: STARK.network });
   }
   if (what === "proof") {
     const leaf = String(url.searchParams.get("leaf") || "").slice(0, 200), ts = +url.searchParams.get("ts") || Date.now();
@@ -55713,7 +55765,8 @@ async function anchorRoute(req, parts, url) {
       if (idx < 0) continue;
       const layers = merkleLayers(got.l), root = layers.at(-1)[0].toString("hex");
       const a = await store("anchors").get(String(b), { type: "json" });
-      return json({ batch: b, index: idx, count: got.l.length, path: merklePath(layers, idx), root, felt: rootFelt(root), anchored: a && a.root === root ? a : null, explorer: STARK.explorer, network: STARK.network });
+      const anchor = a && a.root === root ? a : null, network = anchor?.network || STARK.network;
+      return json({ batch: b, index: idx, count: got.l.length, path: merklePath(layers, idx), root, felt: rootFelt(root), anchored: anchor, explorer: explorerFor(network), network });
     }
     throw new HttpErr(404, "Receipt not in a batch yet");
   }
@@ -55757,6 +55810,91 @@ async function proofRoute(req, parts) {
   await addLeaves([proofLeaf(rec)]);
   return json({ id: pid, proof: rec, verified: true });
 }
+async function receiptRoute(pid) {
+  const id = String(pid || "").replace(/[^a-z0-9]/gi, "").slice(0, 16), got = id && await store("proofs").get(id, { type: "json" });
+  if (!got) throw new HttpErr(404, "This receipt does not exist");
+  const rec = got.rec, leaf = proofLeaf(rec), leafHash = H("sl-leaf|" + leaf).toString("hex"), signatureValid = got.sig === proofSig(rec);
+  for (let k = 0; k < 6; k++) {
+    const batch = batchOf(rec.issued + k * 36e5), leaves = (await store("anchorleaves").get(String(batch), { type: "json" }))?.l || [], index = leaves.indexOf(leaf);
+    if (index < 0) continue;
+    const layers = merkleLayers(leaves), root = layers.at(-1)[0].toString("hex"), anchor = await store("anchors").get(String(batch), { type: "json" });
+    const included = !!anchor && anchor.status === "confirmed" && anchor.root === root && rootFelt(root) === anchor.felt;
+    const network = anchor?.network || STARK.network;
+    return json({ id, receiptHash: leafHash, batch, index, count: leaves.length, root, felt: rootFelt(root), network, explorer: explorerFor(network), transaction: included ? anchor.tx : null, verified: signatureValid && included, signatureValid, included, anchorStatus: included ? "confirmed" : anchor?.status || "pending" });
+  }
+  return json({ id, receiptHash: leafHash, batch: null, network: STARK.network, explorer: STARK.explorer, transaction: null, verified: false, signatureValid, included: false, anchorStatus: "pending" });
+}
+async function adminMetrics(req) {
+  const expected = String(globalThis.SL_ENV?.STARK_ADMIN_TOKEN || process.env.STARK_ADMIN_TOKEN || "");
+  if (!expected) throw new HttpErr(503, "Admin metrics are not configured");
+  const supplied = String(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const a = Buffer.from(supplied), b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual2(a, b)) throw new HttpErr(401, "Admin token is invalid");
+  const now = Date.now(), dayAgo = now - 864e5, weekAgo = now - 7 * 864e5, accountStore = store("accounts"), accountKeys = [];
+  for await (const page of accountStore.list({ paginate: true })) accountKeys.push(...page.blobs.map((x) => x.key));
+  let dailyActiveTraders = 0, weeklyActiveTraders = 0, totalTrades = 0;
+  const dailyCounts = /* @__PURE__ */ new Map();
+  for (const key of accountKeys) {
+    const account = await accountStore.get(key, { type: "json" });
+    if (!account) continue;
+    const history = Array.isArray(account.hist) ? account.hist : [], positions = Array.isArray(account.pos) ? account.pos : [];
+    totalTrades += history.length + positions.length;
+    const stamps = [...history.map((h) => +h.t || 0), ...positions.map((p) => +p.t || 0)].filter(Boolean);
+    if (stamps.some((t) => t >= dayAgo)) dailyActiveTraders++;
+    if (stamps.some((t) => t >= weekAgo)) weeklyActiveTraders++;
+    for (const h of history) {
+      const t = +h.t || 0;
+      if (t < weekAgo) continue;
+      const day = new Date(t).toISOString().slice(0, 10);
+      dailyCounts.set(day, (dailyCounts.get(day) || 0) + 1);
+    }
+  }
+  const tradesPerDay = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now - (6 - i) * 864e5).toISOString().slice(0, 10);
+    return { date: d, trades: dailyCounts.get(d) || 0 };
+  });
+  const anchorStore = store("anchors"), anchorKeys = [];
+  for await (const page of anchorStore.list({ paginate: true })) anchorKeys.push(...page.blobs.map((x) => x.key));
+  let receiptsAnchored = 0, mainnetAnchorTransactions = 0;
+  for (const key of anchorKeys) {
+    const a2 = await anchorStore.get(key, { type: "json" });
+    if (a2?.status !== "confirmed") continue;
+    receiptsAnchored += +a2.count || 0;
+    if (a2.network === "mainnet" && a2.tx) mainnetAnchorTransactions++;
+  }
+  return json({ generatedAt: now, totalUsers: accountKeys.length, dailyActiveTraders, weeklyActiveTraders, totalTrades, tradesPerDay, receiptsAnchored, mainnetAnchorTransactions });
+}
+var publicStatsCache = null;
+async function publicStats() {
+  const now = Date.now();
+  if (publicStatsCache && now - publicStatsCache.at < 3e5) return new Response(JSON.stringify(publicStatsCache.data), { headers: { "content-type": "application/json", "cache-control": "public, max-age=60, s-maxage=300, stale-while-revalidate=300" } });
+  const dayAgo = now - 864e5, weekAgo = now - 7 * 864e5, accountStore = store("accounts"), accountKeys = [];
+  for await (const page of accountStore.list({ paginate: true })) accountKeys.push(...page.blobs.map((x) => x.key));
+  let dailyActiveTraders = 0, weeklyActiveTraders = 0, totalTrades = 0;
+  for (const key of accountKeys) {
+    const a = await accountStore.get(key, { type: "json" });
+    if (!a) continue;
+    const history = Array.isArray(a.hist) ? a.hist : [], positions = Array.isArray(a.pos) ? a.pos : [];
+    totalTrades += history.length + positions.length;
+    const stamps = [...history.map((h) => +h.t || 0), ...positions.map((p) => +p.t || 0)].filter(Boolean);
+    if (stamps.some((t) => t >= dayAgo)) dailyActiveTraders++;
+    if (stamps.some((t) => t >= weekAgo)) weeklyActiveTraders++;
+  }
+  const anchorStore = store("anchors"), anchorKeys = [];
+  for await (const page of anchorStore.list({ paginate: true })) anchorKeys.push(...page.blobs.map((x) => x.key));
+  const mainnet = [];
+  let receiptsAnchored = 0;
+  for (const key of anchorKeys) {
+    const a = await anchorStore.get(key, { type: "json" });
+    if (a?.status !== "confirmed") continue;
+    receiptsAnchored += +a.count || 0;
+    if (a.network === "mainnet" && a.tx) mainnet.push({ batch: a.batch, count: +a.count || 0, transaction: a.tx, url: explorerFor("mainnet") + "/tx/" + encodeURIComponent(a.tx), timestamp: +a.t || 0 });
+  }
+  mainnet.sort((a, b) => b.timestamp - a.timestamp);
+  const data = { generatedAt: now, totalTraders: accountKeys.length, dailyActiveTraders, weeklyActiveTraders, totalTrades, receiptsAnchored, latestMainnetAnchors: mainnet.slice(0, 10) };
+  publicStatsCache = { at: now, data };
+  return new Response(JSON.stringify(data), { headers: { "content-type": "application/json", "cache-control": "public, max-age=60, s-maxage=300, stale-while-revalidate=300" } });
+}
 async function deleteAccount(req) {
   const id = await auth(req), day = dayInfo().key;
   await Promise.all([store("accounts").delete(id), store("lb-" + day).delete(id), store("lb-" + prevDayKey()).delete(id), store("lb-launch1-" + day).delete(id), store("lb-launch1-" + prevDayKey()).delete(id), store("duelidx").delete(id), store("proofidx").delete(id), store("tmidx").delete(id)]);
@@ -55771,7 +55909,10 @@ var api_default = async (req) => {
       return response;
     }
     await loadSecret();
+    if (path === "admin/metrics") return req.method === "GET" ? await adminMetrics(req) : new Response(null, { status: 405, headers: { allow: "GET" } });
+    if (path === "public/stats") return req.method === "GET" ? await publicStats() : new Response(null, { status: 405, headers: { allow: "GET" } });
     if (path === "proof" || path.startsWith("proof/")) return await proofRoute(req, path.split("/"));
+    if (path.startsWith("receipt/")) return await receiptRoute(path.split("/")[1]);
     if (path.startsWith("anchor/")) return await anchorRoute(req, path.split("/"), url);
     if (path === "account/delete" && req.method === "POST") return await deleteAccount(req);
     if (path === "tm" || path.startsWith("tm/")) return json({ error: "Not found" }, 404);
@@ -55780,17 +55921,23 @@ var api_default = async (req) => {
       return await duelRoute(req, parts, /* @__PURE__ */ new Map());
     }
     if (req.method === "GET" && path === "leaderboard") {
-      const di = dayInfo(), day = url.searchParams.get("day") === "yesterday" ? prevDayKey() : di.key;
-      const b = await leaderboard(day);
+      const di = dayInfo(), period = url.searchParams.get("period");
+      const day = url.searchParams.get("day") === "yesterday" ? prevDayKey() : di.key;
+      const b = period === "week" || period === "month" ? await periodLeaderboard(period) : await leaderboard(day);
       let me = null;
       const h = req.headers.get("authorization");
       if (h) {
         try {
           const id2 = await auth(req);
-          const r = await store("lb-launch1-" + day).get(id2, { type: "json" });
-          if (r) {
-            const k = r.pk || id2.slice(-8);
-            me = { key: k, rank: b.rows.find((x) => x.key === k)?.rank || null, pnl: r.pnl, trades: r.trades };
+          if (period === "week" || period === "month") {
+            const a = await store("accounts").get(id2, { type: "json" }), k = a ? pubKey(id2, a) : id2.slice(-8), r = b.rows.find((x) => x.key === k);
+            if (r) me = { key: k, rank: r.rank, pnl: r.pnl, trades: r.trades };
+          } else {
+            const r = await store("lb-launch1-" + day).get(id2, { type: "json" });
+            if (r) {
+              const k = r.pk || id2.slice(-8);
+              me = { key: k, rank: b.rows.find((x) => x.key === k)?.rank || null, pnl: r.pnl, trades: r.trades };
+            }
           }
         } catch {
         }
@@ -55820,7 +55967,7 @@ var api_default = async (req) => {
         await store("lb-launch1-" + a.day).setJSON(id, boardRow(id, a));
         await addLeaves([...sealsOf(a)].filter((x) => !before.has(x)));
       }
-      return json({ account: a, resetAt: dayInfo().end, alias: aliasOf(id, a.day), pk: pubKey(id, a) });
+      return json({ account: a, firstAccount: fresh, resetAt: dayInfo().end, alias: aliasOf(id, a.day), pk: pubKey(id, a) });
     }
     throw new HttpErr(409, "Busy, please retry");
   } catch (e) {

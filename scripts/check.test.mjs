@@ -45,7 +45,8 @@ test('Separate handles share the same named preview store',async()=>{
 test('PnL shares follow the current deployment',()=>{
  const html=readApp();
  assert.ok(html.includes('SITE=location.host'));
- assert.ok(html.includes('encodeURIComponent(location.origin)'));
+ assert.ok(html.includes("location.origin+'/receipt/'+id"));
+ assert.ok(html.includes('encodeURIComponent(d.proof?proofUrl(d.proof):location.origin)'));
 });
 
 test('Liquid is fixed and motion controls stay accessible',()=>{
@@ -62,7 +63,7 @@ test('Homepage is a small independent shell and terminal opens directly',()=>{
  assert.ok(Buffer.byteLength(home)<40000)
  assert.doesNotMatch(home,/<script|terminal-[a-f0-9]+\.js/)
  assert.match(home,/href="\/terminal"/)
- for(const action of ['markets','social','passport','login']) assert.ok(home.includes('/terminal?open='+action))
+ for(const action of ['markets','duels','passport','proof','login']) assert.ok(home.includes('/terminal?open='+action))
  assert.match(app,/<div id="hero" hidden>/)
  assert.ok(app.includes('marketReady=loadAll();hideHero(false);'))
 })
@@ -101,7 +102,8 @@ test('Mobile trade controls are thumb sized with a persistent order action',()=>
 
 test('Homepage showcases market coverage and the actual passport artwork',()=>{
  const home=readFileSync('public/index.html','utf8')
- assert.doesNotMatch(home,/Proof Observatory|open=proof|id="pLab"|id="mBtc"/)
+ assert.doesNotMatch(home,/Proof Observatory|id="mBtc"/)
+ assert.match(home,/open=proof/)
  for(const id of ['pMarkets','pPassport','pDuels','passFlip'])
   assert.ok(home.includes('id="'+id+'"'))
  for(const route of ['markets','passport','duels'])assert.ok(home.includes('/terminal?open='+route))

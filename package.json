@@ -8,7 +8,8 @@
     "launch": "node scripts/preview.mjs --launch",
     "test": "node --test scripts/check.test.mjs scripts/api.test.mjs scripts/shadow.test.mjs",
     "build:terminal": "node scripts/build-terminal.mjs",
-    "build:home": "node scripts/build-home-products.mjs"
+    "build:home": "node scripts/build-home-products.mjs",
+    "build:cloudflare": "node scripts/build-cloudflare.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.13",

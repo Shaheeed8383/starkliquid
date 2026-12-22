@@ -30,11 +30,11 @@ const mainAcct=()=>store.accts[store.cur]||null;
 const shadowOn=()=>mainAcct()?.type==='privy'&&privOf(mainAcct()).shadow;
 const A=()=>duelCtx?duelCtx.sub:(store.accts[store.cur]||null);
 function paintAcct(){
-  const a=A();$('acctName').textContent=a?a.name:'Log in';
+  const a=A();$('acctName').textContent=a?(a.priv?.shadow!==false?'Shadow · ':'')+a.name:'Log in';
   $('guestUpgrade').hidden=a?.type!=='guest';if(a?.type==='guest'){$('mType').textContent='Guest account';$('mWho').textContent='Practice trades are saved in this browser.';return}if(a){$('mType').textContent='Ranked account';
     $('mWho').textContent='Stark Liquid checks your trades for the leaderboard.';$('nick').value=a.name}
 }
-$('acctBtn').onclick=e=>{e.stopPropagation();if(!A())return openModal('mLogin');$('menu').classList.toggle('open')};
+$('acctBtn').onclick=e=>{e.stopPropagation();if(!A())return openModal('mLogin');openPriv()};
 document.addEventListener('click',e=>{if(!e.target.closest('#menu'))$('menu').classList.remove('open')});
 $('nick').onchange=()=>{const v=$('nick').value.trim();if(mainAcct()&&v)srv('name',{name:v},'Name saved')};
 const traderSheet=$('traderSheet'),art=$('traderArt');
@@ -131,7 +131,7 @@ $('dataSort').onclick=e=>{
 }
 $('dataRows').onclick=e=>{
  const b=e.target.closest('[data-market]');if(!b)return
- closeModal('mData');select(b.dataset.market);setView('chart')
+ closeModal('mData');select(b.dataset.market);setView(marketView())
 }
 /* Market breadth is calculated from the same 24h reference as the ticker. */
 $('listData').onclick=$('dataOpen').onclick
@@ -172,18 +172,12 @@ async function paintSignature(){
 }
 $('signatureToggle').onclick=()=>{signatureVisible=!signatureVisible;paintSignature()};
 let cardSession=0;
-function openNameCard(){
- $('menu').classList.remove('open');
- if(traderSheet.open)traderSheet.close();
- $('reveal').click();
-}
-$('nameCardBtn').onclick=$('toName').onclick=openNameCard;
 $('dismissTrader').onclick=()=>traderSheet.close();
 traderSheet.addEventListener('close',()=>{signatureRun++;$('signatureArt').replaceChildren();signatureCache=null;cardSession++;clearPass(traderSheet);art.width=1200;art.setAttribute('aria-label','Trader snapshot');$('saveTrader').disabled=true});
 function drawTrader(a,sky,logo){
  const ctx=art.getContext('2d'),guest=a.type==='guest',masked=document.body.classList.contains('stealth');
  const alias=guest?'Guest':privOf(a).shadow&&myAlias?myAlias:'Shadow Trader';
- const H=a.hist||[],win=H.filter(h=>h.pnl>0).length;
+ const H=a.hist||[],win=H.filter(h=>h.pnl>0).length,badges=earnedBadges(H);
  const values=masked?['Hidden','Hidden','Hidden']:[String(H.length),H.length?Math.round(100*win/H.length)+'%':'—',H.length?sgnUsd(H.reduce((v,h)=>v+h.pnl,0)):'—'];
  const holder=traderSheet.querySelector('.lp-holder')
  const nameEl=holder.querySelector('[data-part="alias"]')
@@ -214,6 +208,7 @@ function drawTrader(a,sky,logo){
   let x=[68,348,675][i];label(l,x,485,32,'Oxanium','#c3bbdb');
   label(values[i],x,563,56,'JetBrainsMono',i===2&&!masked&&H.length?(values[i][0]==='-'?'#ff889f':'#79f3c9'):'#fff',i===2?448:270)
  });
+ if(badges.length)label('BADGES   /   '+badges.slice(0,3).join('   ·   '),68,598,17,'JetBrainsMono','#d6c9ff',1060);
  label('PAPER TRADING   /   STARK LIQUID',68,626,24,'JetBrainsMono','#aaa6c6');
  art.setAttribute('aria-label',[alias,kind,day,values[0]+' closed',values[1]+' win rate',values[2]+' realized PnL'].join(', '));
  $('traderNote').textContent=masked?'Stealth is on. Results are hidden.':H.length?'Today’s closed trades. The card leaves out your balance and open positions.':'Close your first trade to see your win rate and realized PnL here.';
@@ -249,16 +244,17 @@ document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(
   if(b.dataset.go==='lb')return openBoard();
   if(b.dataset.go==='duels')return openDuels();
   if(b.dataset.go==='observatory')return openLab('markets');
-  if(b.dataset.go==='stats'){if(!A())return openModal('mLogin');openModal('mStats');requestAnimationFrame(paintStats)}else if(b.dataset.go==='how')openModal('mHow')};
-$('bnav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v==='lb')return openBoard();setView(b.dataset.v)};
+  if(b.dataset.go==='stats'){if(!A())return openModal('mLogin');openModal('mStats');requestAnimationFrame(paintStats)}else if(b.dataset.go==='how')openModal('mHow');else if(b.dataset.go==='learn')openModal('mLearn')};
+$('bnav').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v==='home'){location.href='/';return}if(b.dataset.v==='lb')return openBoard();if(b.dataset.v==='duels')return openDuels();if(b.dataset.v==='stats'){if(!A())return openModal('mLogin');openModal('mStats');requestAnimationFrame(paintStats);return}setView(b.dataset.v)};
 function glideIn(node){
  if(!node?.animate||document.documentElement.classList.contains('lite')||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.contains('still'))return;
  node.animate([{opacity:.65,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:210,easing:'cubic-bezier(.16,1,.3,1)'});
 }
 function setView(v){const changed=document.body.dataset.v!==v;if(innerWidth<=760&&document.body.dataset.v!==v)window.scrollTo({top:0,behavior:'instant'});document.body.dataset.v=v;
  if(changed&&innerWidth<=760)glideIn($({markets:'mk',trade:'trMk',chart:'plot',pos:'pos'}[v]));
- if((v==='chart'||v==='pos')&&cs)requestAnimationFrame(()=>{setAll()});qa('#bnav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));if(v==='chart'&&$('bookDetails').open){paintBookSoon()}if(v==='chart'||v==='pos')requestAnimationFrame(()=>chart&&chart.timeScale().scrollToRealTime())}
+ if((v==='chart'||v==='pos'||v==='trade')&&cs)requestAnimationFrame(()=>{setAll()});qa('#bnav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v||(x.dataset.v==='trade'&&v==='markets')));if(v==='chart'&&$('bookDetails').open){paintBookSoon()}if(v==='chart'||v==='pos')requestAnimationFrame(()=>chart&&chart.timeScale().scrollToRealTime())}
 
+const marketView=()=>innerWidth<=760?'trade':'chart';
 /* ---------- markets ---------- */
 let M={},cur='BTC',filt='all',q='',iv='1m',candles=[],side=1,otype='market',tab='pos';
 const CMD=new Set(['GOLD','SILVER','CL','OIL','WTI','BRENT','USOIL','UKOIL','NATGAS','NG','COPPER','HG','PLATINUM','PALLADIUM','URANIUM','XAU','XAG','CORN','WHEAT','SOYBEAN','COFFEE','COCOA','SUGAR','COTTON','ALUMINIUM','ALUMINUM','NICKEL','ZINC','LITHIUM']);
@@ -269,6 +265,7 @@ let DEXES=[null],UNQ={},sortBy='vol';
 try{sortBy=JSON.parse(localStorage.getItem('sl_store')||'{}').sort||'vol'}catch(e){}
 const req=d=>d?{type:'metaAndAssetCtxs',dex:d}:{type:'metaAndAssetCtxs'};
 function ingest(dex,meta,ctx,fresh){
+  if(meta?.universe?.length)notePriceUpdate();
   meta.universe.forEach((u,i)=>{
     const c=ctx[i];if(!c||u.isDelisted)return;
     const name=!dex||u.name.includes(':')?u.name:dex+':'+u.name,short=name.includes(':')?name.split(':').pop():name,px=+c.markPx||+c.midPx,vol=+c.dayNtlVlm||0;
@@ -410,11 +407,12 @@ function renderList(){
 }
 $('sort').onclick=e=>{const b=e.target.closest('[data-sort]');if(!b)return;sortBy=store.sort=b.dataset.sort;save();qa('#sort button').forEach(x=>x.classList.toggle('on',x===b));renderList()};
 qa('#sort button').forEach(x=>x.classList.toggle('on',x.dataset.sort===sortBy));
-$('list').onclick=e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();const n=f.dataset.fav,L=store.fav=store.fav||[];L.includes(n)?L.splice(L.indexOf(n),1):L.push(n);save();renderList();return}const r=e.target.closest('.row');if(r){select(r.dataset.n);if(innerWidth<=760)setView('chart')}};
-$('list').onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('button')){const r=e.target.closest('.row');r&&select(r.dataset.n)}};
+$('list').onclick=e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();const n=f.dataset.fav,L=store.fav=store.fav||[];L.includes(n)?L.splice(L.indexOf(n),1):L.push(n);save();renderList();return}const r=e.target.closest('.row');if(r){select(r.dataset.n);document.body.classList.remove('market-open');$('mobileMarketPicker').setAttribute('aria-expanded','false');if(innerWidth<=760)setView('trade')}};
+$('list').onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('button')){const r=e.target.closest('.row');if(r){select(r.dataset.n);if(innerWidth<=760)setView('trade')}}};
 $('q').oninput=()=>{q=$('q').value.trim().toLowerCase();cancelAnimationFrame(renderList.searchFrame);renderList.searchFrame=requestAnimationFrame(renderList)};
 $('filt').onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;qa('#filt button').forEach(x=>x.classList.toggle('on',x===b));renderList()};
 $('trMk').onclick=()=>setView('markets');
+$('mobileMarketPicker').onclick=()=>{document.body.classList.toggle('market-open');$('mobileMarketPicker').setAttribute('aria-expanded',String(document.body.classList.contains('market-open')));if(document.body.classList.contains('market-open'))setTimeout(()=>$('q').focus(),0)};
 $('ivs').onclick=e=>{const b=e.target.closest('button');if(!b)return;iv=b.dataset.i;qa('#ivs button').forEach(x=>x.classList.toggle('on',x===b));loadCandles();resub()};
 
 let recentSymbols=[];
@@ -425,13 +423,13 @@ function paintRecent(){
  $('recentMarkets').innerHTML='<small>Recent</small>'+recent.map(n=>`<button data-symbol="${esc(n)}" aria-pressed="${n===cur}">${esc(M[n].short)}${M[n].dex?' · '+esc(M[n].dex):''}</button>`).join('');
  $('resumeName').textContent=recent.length?'Resume '+M[recent[0]].short+'-USD':'Explore markets'
 }
-$('recentMarkets').onclick=e=>{const n=e.target.closest('button')?.dataset.symbol;if(M[n]){select(n);setView('chart')}};
+$('recentMarkets').onclick=e=>{const n=e.target.closest('button')?.dataset.symbol;if(M[n]){select(n);setView(marketView())}};
 document.querySelector('.arenaRoutes').onclick=e=>{
  const route=e.target.closest('button')?.dataset.route;if(!route)return;
  if(route==='duels')return openDuels();
  const n=recentSymbols.find(k=>M[k])||cur;
  if(!M[n])return toast('Waiting for market prices');
- hideHero(true);select(n);setView('chart')
+ hideHero(true);select(n);setView(marketView())
 };
 function select(n,record=true){if(!M[n])return;
  if(record){
@@ -439,6 +437,7 @@ function select(n,record=true){if(!M[n])return;
   try{sessionStorage.setItem('sl_recent_symbols',JSON.stringify(recentSymbols))}catch{}
  }
  const previous=cur;cur=n;paintRecent();$('dockMarket').textContent=M[n].short+'-USD';
+ if(n!==previous){$('center').classList.remove('bookView');qa('#mobilePaneTabs [data-pane]').forEach(b=>{const on=b.dataset.pane==='chart';b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on))});$('bookDetails').open=true;recentBookTrades=[]}
  if(!$('list').querySelector('[data-n]'))renderList();
  else{
    renderPins();
@@ -446,7 +445,7 @@ function select(n,record=true){if(!M[n])return;
      if(row.dataset.n===previous||row.dataset.n===cur)row.classList.toggle('on',row.dataset.n===cur);
    }
  }
- $('sym').textContent=M[n].short+'-USD';const B=$('symB');B.textContent=M[n].short.replace(/^k(?=[A-Z])/,'').slice(0,3);B.style.setProperty('--h',hue(M[n].short));paintBadge(B,M[n]);$('symCat').textContent=CATL[M[n].cat]+(M[n].dex?' · '+M[n].dex:'')+' · up to 1000x';$('obCoin').textContent=M[n].short;
+ $('sym').textContent=M[n].short+'-USD';$('pickerSymbol').textContent=M[n].short+'-USD';const PB=$('pickerBadge');PB.textContent=M[n].short.replace(/^k(?=[A-Z])/,'').slice(0,3);PB.style.setProperty('--h',hue(M[n].short));paintBadge(PB,M[n]);const B=$('symB');B.textContent=M[n].short.replace(/^k(?=[A-Z])/,'').slice(0,3);B.style.setProperty('--h',hue(M[n].short));paintBadge(B,M[n]);$('symCat').textContent=CATL[M[n].cat]+(M[n].dex?' · '+M[n].dex:'')+' · max 100x';$('obCoin').textContent=M[n].short;
   book=null;paintBook();hdr();loadCandles();resub();if($('bookDetails').open)loadBook();calc()}
 function hdr(){const m=M[cur];if(!m)return;const c=chg(m);
   const snapshot=[cur,m.px,m.prev,m.dir,m.vol,m.oi,m.fund].join('|');
@@ -458,12 +457,15 @@ function hdr(){const m=M[cur];if(!m)return;const c=chg(m);
   updateQuote($('px'),formatted,m);$('px').className='big num '+(m.dir>0?'up':m.dir<0?'dn':'');
   $('chg').textContent=pct(c);$('chg').className='num '+(c>=0?'up':'dn');
   $('vol').textContent=big(m.vol||0);$('oi').textContent=big(m.oi||0);$('fund').textContent=((m.fund||0)*100).toFixed(4)+'%';
-  $('trSym').textContent=m.short+'-USD';$('trCat').textContent=CATL[m.cat]+' · up to 1000x';updateQuote($('trPx'),formatted,m);$('trChg').textContent=pct(c);$('trChg').className='chp num '+(c>=0?'up':'dn');
+  $('trSym').textContent=m.short+'-USD';$('trCat').textContent=CATL[m.cat]+' · max 100x';updateQuote($('trPx'),formatted,m);$('trChg').textContent=pct(c);$('trChg').className='chp num '+(c>=0?'up':'dn');
   const TB=$('trB');if(TB.dataset.b!==m.name){TB.dataset.b=m.name;TB.textContent=m.short.replace(/^k(?=[A-Z])/,'').slice(0,3);TB.style.setProperty('--h',hue(m.short));paintBadge(TB,m)}
   document.title=fmtP(m.px)+' '+m.short+' · Stark Liquid'}
 
 /* ---------- websocket ---------- */
-let ws,retry=1000,subs=[];
+let ws,retry=1000,subs=[],lastPriceUpdate=0,feedIsStale=false;
+function notePriceUpdate(){lastPriceUpdate=Date.now();if(feedIsStale){feedIsStale=false;$('feedWarning').hidden=true;calc()}}
+function checkPriceHealth(){const stale=!lastPriceUpdate||Date.now()-lastPriceUpdate>10000;if(stale===feedIsStale)return;feedIsStale=stale;$('feedWarning').hidden=!stale;calc()}
+setInterval(checkPriceHealth,1000);
 const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
 function connect(){
   ws=new WebSocket(WS);
@@ -472,11 +474,12 @@ function connect(){
     subs=[];bboSubs=[];resub();ws.ping=setInterval(()=>send({method:'ping'}),45000)};
   ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(x){return}
     const ch=d.channel;
-    if(ch==='allMids'){const mids=d.data.mids;const dx=d.data.dex;for(const k in mids){const m=M[k]||(k.includes(':')?null:dx?M[dx+':'+k]:UNQ[k]?M[UNQ[k]]:null);if(m){const v=+mids[k];if(v!==m.px){m.dir=v>m.px?1:-1;m.px=v}}}tick()}
+    if(ch==='allMids'){const mids=d.data.mids;const dx=d.data.dex;if(mids&&Object.keys(mids).length)notePriceUpdate();for(const k in mids){const m=M[k]||(k.includes(':')?null:dx?M[dx+':'+k]:UNQ[k]?M[UNQ[k]]:null);if(m){const v=+mids[k];if(v!==m.px){m.dir=v>m.px?1:-1;m.px=v}}}tick()}
     else if(ch==='candle'){const c=d.data;if(c.s===cur&&c.i===iv)upsert(c)}
-    else if(ch==='bbo'){const m=M[d.data.coin],b=d.data.bbo;if(m&&b&&b[0]&&b[1]){const v=(+b[0].px+ +b[1].px)/2;if(v>0&&v!==m.px){m.dir=v>m.px?1:-1;m.px=v;tick()}}}
-    else if(ch==='l2Book'){if(d.data.coin===cur){book=d.data.levels;paintBookSoon()}}};
-  ws.onclose=()=>{clearInterval(ws.ping);$('conn').textContent='Reconnecting…';$('conn').className='pill';setTimeout(connect,retry);retry=Math.min(retry*2,15000)};
+    else if(ch==='bbo'){const m=M[d.data.coin],b=d.data.bbo;if(m&&b&&b[0]&&b[1]){const v=(+b[0].px+ +b[1].px)/2;if(v>0){notePriceUpdate();if(v!==m.px){m.dir=v>m.px?1:-1;m.px=v;tick()}}}}
+    else if(ch==='l2Book'){if(d.data.coin===cur){book=d.data.levels;paintBookSoon()}}
+    else if(ch==='trades'&&Array.isArray(d.data)){const incoming=d.data.filter(t=>t.coin===cur);if(incoming.length){recentBookTrades=[...incoming,...recentBookTrades].slice(0,5);paintBookSoon()}}};
+  ws.onclose=()=>{clearInterval(ws.ping);$('conn').textContent='Reconnecting…';$('conn').className='pill';$('tradeRows').innerHTML='<span class="mute">Reconnecting…</span>';setTimeout(connect,retry);retry=Math.min(retry*2,15000)};
 }
 let bboSubs=[];
 function bboCoins(){const a=A(),S=new Set([cur]);if(a){a.pos.forEach(p=>S.add(p.m));a.ord.forEach(o=>S.add(o.m))}return [...S].filter(c=>M[c]).slice(0,20)}
@@ -489,26 +492,30 @@ function resubBbo(){
 function resub(){
   if(!ws||ws.readyState!==1)return;
   subs.forEach(s=>send({method:'unsubscribe',subscription:s}));
-  subs=[{type:'candle',coin:cur,interval:iv},...($('bookDetails').open?[{type:'l2Book',coin:cur}]:[])];
+  subs=[{type:'candle',coin:cur,interval:iv},...($('bookDetails').open?[{type:'l2Book',coin:cur},{type:'trades',coin:cur}]:[])];
   subs.forEach(s=>send({method:'subscribe',subscription:s}));
   resubBbo();
 }
 
 /* ---------- order book & trades ---------- */
-$('bookDetails').addEventListener('toggle',()=>{resub();if($('bookDetails').open){paintBook();loadBook()}});
-let book=null,bookRaf=0;
+$('bookDetails').addEventListener('toggle',()=>{if(innerWidth>=1200&&!$('bookDetails').open){$('bookDetails').open=true;return}resub();if($('bookDetails').open){paintBook();loadBook()}});
+qa('#mobilePaneTabs [data-pane]').forEach(b=>b.addEventListener('click',()=>{const showBook=b.dataset.pane==='book';$('center').classList.toggle('bookView',showBook);qa('#mobilePaneTabs [data-pane]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on))});if($('bookDetails').open!==showBook)$('bookDetails').open=showBook;if(showBook){paintBook();loadBook()}else requestAnimationFrame(()=>{setAll();chart?.timeScale().scrollToRealTime()})}));
+let book=null,bookRaf=0,recentBookTrades=[],bookLastPaint=0,bookTimer=0;
 async function loadBook(){const c=cur;try{const r=await post({type:'l2Book',coin:c});if(c===cur){book=r.levels;paintBook()}}catch(e){}}
-const paintBookSoon=()=>{if(!bookRaf)bookRaf=requestAnimationFrame(()=>{bookRaf=0;paintBook()})};
+const paintBookSoon=()=>{if(bookRaf||bookTimer)return;const wait=Math.max(0,250-(Date.now()-bookLastPaint));if(wait){bookTimer=setTimeout(()=>{bookTimer=0;paintBookSoon()},wait);return}bookRaf=requestAnimationFrame(()=>{bookRaf=0;bookLastPaint=Date.now();paintBook()})};
 function paintBook(){
-  if(innerWidth<=760&&['markets','trade','pos'].includes(document.body.dataset.v))return;
+  if(innerWidth<=760&&['markets','trade','pos'].includes(document.body.dataset.v)&&!$('center').classList.contains('bookView'))return;
   if(!book){$('asks').innerHTML=$('bids').innerHTML='<p class="empty">Loading…</p>';$('sprPx').textContent='—';$('sprPct').textContent='';return}
-  const N=innerWidth<=1400?8:11,asks=book[1].slice(0,N),bids=book[0].slice(0,N);
+  const N=innerWidth<=1400?6:8,step=+$('bookGrouping').value||.5;
+  const group=(levels,side)=>{const bins=new Map;for(const l of levels){const px=(side==='a'?Math.ceil(+l.px/step):Math.floor(+l.px/step))*step,key=px.toFixed(8),v=bins.get(key)||{px,sz:0};v.sz+=+l.sz;bins.set(key,v)}return [...bins.values()].sort((a,b)=>side==='a'?a.px-b.px:b.px-a.px).slice(0,N)};
+  const asks=group(book[1],'a'),bids=group(book[0],'b');
   let ca=0,cb=0;const aT=asks.map(l=>ca+=+l.sz),bT=bids.map(l=>cb+=+l.sz),mx=Math.max(ca,cb)||1;
-  const row=(l,t,k)=>`<div class="lv ${k}" data-p="${+l.px}"><i style="width:${(t/mx*100).toFixed(1)}%"></i><span class="num">${fmtP(+l.px)}</span><span class="num">${szf(+l.sz)}</span><span class="num">${szf(t)}</span></div>`;
-  $('asks').innerHTML=asks.map((l,i)=>row(l,aT[i],'a')).reverse().join('');
-  $('bids').innerHTML=bids.map((l,i)=>row(l,bT[i],'b')).join('');
+  const keyedRows=(container,rows,side,totals)=>{const old=new Map([...container.children].map(n=>[n.dataset.key,n])),frag=document.createDocumentFragment();rows.forEach((l,i)=>{const key=side+l.px;let n=old.get(key);if(!n){n=document.createElement('div');n.className='lv';const bar=document.createElement('i'),p=document.createElement('span'),s=document.createElement('span');p.className=s.className='num';n.append(bar,p,s)}n.dataset.key=key;n.dataset.p=String(+l.px);n.className='lv '+side;n.children[0].style.width=(totals[i]/mx*100).toFixed(1)+'%';n.children[1].textContent=fmtP(+l.px);n.children[2].textContent=szf(+l.sz);frag.append(n)});container.replaceChildren(frag)};
+  keyedRows($('asks'),asks.slice().reverse(),'a',aT.slice().reverse());keyedRows($('bids'),bids,'b',bT);
   if(asks[0]&&bids[0]){const a=+asks[0].px,b=+bids[0].px;$('sprPx').textContent=fmtP((a+b)/2);$('sprPct').textContent='Spread '+((a-b)/((a+b)/2)*100).toFixed(3)+'%'}
+  const rows=$('tradeRows'),old=new Map([...rows.children].map(n=>[n.dataset.key,n])),frag=document.createDocumentFragment();for(const t of recentBookTrades){const key=String(t.tid||`${t.time}-${t.px}-${t.sz}`);let n=old.get(key);if(!n){n=document.createElement('div');n.className='tradeRow';n.dataset.key=key;for(let i=0;i<3;i++){const e=document.createElement(i===2?'time':'span');e.className='num';n.append(e)}}n.children[0].className='num '+(t.side==='B'?'up':'dn');n.children[0].textContent=fmtP(+t.px);n.children[1].textContent=szf(+t.sz);n.children[2].textContent=new Date(+t.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});frag.append(n)}if(recentBookTrades.length)rows.replaceChildren(frag);
 }
+$('bookGrouping').onchange=()=>paintBook();
 qa('#asks,#bids').forEach(el=>el.onclick=e=>{const r=e.target.closest('[data-p]');if(!r)return;setOtype('limit');$('lim').value=r.dataset.p;calc();if(innerWidth<=760)setView('trade')});
 
 /* ---------- chart ---------- */
@@ -534,22 +541,23 @@ function ensureChart(){
  }).catch(()=>{chartLoad=null;$('chart').innerHTML='<p class="empty">Chart could not load. Reopen the terminal to retry.</p>'});
  return chartLoad
 }
+let syncChartDraft=()=>{};
 function initChart(){
 let chartHidden=false;
 if(LC&&'ResizeObserver' in window){new ResizeObserver(es=>{const r=es[0].contentRect;const hid=r.width<2||r.height<2;if(chartHidden&&!hid)requestAnimationFrame(()=>{setAll();legend(null)});chartHidden=hid}).observe($('chart'))}
 if(LC){
   chart=LC.createChart($('chart'),{autoSize:true,
-    layout:{background:{type:'solid',color:'transparent'},textColor:'#bdc7df',fontSize:12,fontFamily:'Manrope,sans-serif'},
-    grid:{vertLines:{color:'rgba(255,255,255,.04)'},horzLines:{color:'rgba(255,255,255,.04)'}},
-    rightPriceScale:{borderColor:'#27242f'},
-    timeScale:{borderColor:'#27242f',timeVisible:true,secondsVisible:false,rightOffset:8},
-    crosshair:{mode:0,vertLine:{color:'#6b6d74',labelBackgroundColor:'#2a2a2f'},horzLine:{color:'#6b6d74',labelBackgroundColor:'#2a2a2f'}}});
-  cs=chart.addCandlestickSeries({upColor:'#3ddc97',downColor:'#ff5a6a',borderVisible:false,wickUpColor:'#3ddc97',wickDownColor:'#ff5a6a'});
+    layout:{background:{type:'solid',color:'#070709'},textColor:'#8e879c',fontSize:10,fontFamily:'JetBrains Mono,Consolas,monospace'},
+    grid:{vertLines:{color:'rgba(236,232,242,.05)'},horzLines:{color:'rgba(236,232,242,.05)'}},
+    rightPriceScale:{borderColor:'rgba(236,232,242,.08)'},
+    timeScale:{borderColor:'rgba(236,232,242,.08)',timeVisible:true,secondsVisible:false,rightOffset:8},
+    crosshair:{mode:0,vertLine:{color:'#8e879c',labelBackgroundColor:'#17141f'},horzLine:{color:'#8e879c',labelBackgroundColor:'#17141f'}}});
+  cs=chart.addCandlestickSeries({upColor:'#7fd8b0',downColor:'#f08a8a',borderVisible:false,wickUpColor:'#7fd8b0',wickDownColor:'#f08a8a',priceLineColor:'#f08a8a',priceLineStyle:2,priceLineWidth:1,lastValueVisible:true});
   cs.priceScale().applyOptions({scaleMargins:{top:.1,bottom:.22}});
   vs=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'vol',lastValueVisible:false,priceLineVisible:false});
   chart.priceScale('vol').applyOptions({scaleMargins:{top:.82,bottom:0}});
-  es=chart.addLineSeries({color:'#ff9a6b',lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
-  sma=chart.addLineSeries({color:'#74dbfa',visible:false,lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+  es=chart.addLineSeries({color:'#cdbdf2',lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+  sma=chart.addLineSeries({color:'#cdbdf2',visible:false,lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
   for(const [id,series] of [['ema20',es],['sma50',sma],['volumeToggle',vs]]){
     const toggle=on=>{series.applyOptions({visible:on});$(id).setAttribute('aria-pressed',String(on));if(id==='ema20')$('plot').classList.toggle('hideEMA',!on);if(id==='volumeToggle')cs.priceScale().applyOptions({scaleMargins:{top:.08,bottom:on ? .22 : .08}})};
     toggle(store[id]??(id!=='sma50'));
@@ -561,7 +569,83 @@ if(LC){
   function paintLevels(){drawn.forEach(l=>cs.removePriceLine(l));drawn=(marks.get(cur)||[]).map(price=>cs.createPriceLine({price,color:'#caa1ff',lineWidth:1,lineStyle:2,axisLabelVisible:true}));$('undoLevel').hidden=!drawn.length}
   $('level').onclick=()=>arm(!drawing);
   $('undoLevel').onclick=()=>{marks.get(cur)?.pop();paintLevels()};
-  chart.subscribeClick(p=>{if(!drawing||!p.point||!candles.length)return;const price=cs.coordinateToPrice(p.point.y);if(!(price>0))return;marks.set(cur,[...(marks.get(cur)||[]),price]);paintLevels();arm(false)});
+  // Chart picks prepare an order or a TP/SL edit. Submission remains explicit.
+  const panel=$('chartTradePanel'),target=$('chartTradeTarget'),choices=$('chartTradeChoices'),status=$('chartTradeStatus');
+  let mode='',pending=null,draftMarket=null,draftLines=[],draftKey='';
+  function clearDraft(){
+    draftLines.forEach(l=>cs.removePriceLine(l));draftLines=[];draftKey='';draftMarket=null;
+  }
+  function closeChartPanel(){
+    mode='';pending=null;panel.classList.remove('is-picking');panel.hidden=true;choices.hidden=false;status.hidden=true;$('chartTradeSave').hidden=true;
+    $('chartTradeBtn').setAttribute('aria-expanded','false');$('chartTradeCancel').textContent='Close';
+  }
+  function openChartPanel(){
+    mode='';pending=null;arm(false);panel.hidden=false;choices.hidden=false;status.hidden=true;$('chartTradeSave').hidden=true;
+    $('chartTradeBtn').setAttribute('aria-expanded','true');$('chartTradeCancel').textContent='Close';
+    target.replaceChildren(new Option('New order','draft'));
+    for(const pos of A()?.pos||[])if(pos.m===cur)target.add(new Option((pos.s>0?'Long':'Short')+' · '+fmtP(pos.entry),String(pos.id)));
+    updateModes();
+  }
+  function updateModes(){
+    qa('[data-chart-mode]').forEach(b=>b.disabled=target.value!=='draft'&&['long','short'].includes(b.dataset.chartMode));
+  }
+  $('chartTradeBtn').onclick=()=>{
+    if(!panel.hidden){closeChartPanel();return}
+    if(innerWidth<=760&&document.body.dataset.v!=='trade')setView('trade');
+    openChartPanel();
+  };
+  target.onchange=updateModes;
+  panel.querySelectorAll('[data-chart-mode]').forEach(b=>b.onclick=()=>{
+    mode=b.dataset.chartMode;pending=null;arm(false);panel.classList.add('is-picking');choices.hidden=true;status.hidden=false;
+    status.textContent='Tap or click the chart to set '+({long:'long entry',short:'short entry',tp:'take profit',sl:'stop loss'}[mode])+'.';
+    $('chartTradeCancel').textContent='Cancel';
+  });
+  $('chartTradeCancel').onclick=closeChartPanel;
+  function pickChartPrice(price){
+    const px=+price.toFixed(dp(price)),id=target.value;
+    if(id!=='draft'){
+      const pos=A()?.pos.find(p=>String(p.id)===id&&p.m===cur),mark=M[cur]?.px;
+      if(!pos||!mark){closeChartPanel();toast('Position is no longer available');return}
+      let tp=pos.tp||null,sl=pos.sl||null;
+      if(mode==='tp')tp=px;else if(mode==='sl')sl=px;else return;
+      if(tp&&(pos.s>0?tp<=mark:tp>=mark)){status.textContent='Take profit must be beyond the mark price. Pick another level.';return}
+      if(sl&&(pos.s>0?(sl>=mark||sl<=pos.liq):(sl<=mark||sl>=pos.liq))){status.textContent='Stop loss must be between mark and liquidation. Pick another level.';return}
+      pending={id:pos.id,tp,sl,market:cur};
+      status.textContent=(mode==='tp'?'Take profit':'Stop loss')+' · '+fmtP(px)+' — review and save.';
+      $('chartTradeSave').hidden=false;return;
+    }
+    draftMarket=cur;
+    if(mode==='long'||mode==='short'){
+      document.querySelector('#side [data-s="'+(mode==='long'?'1':'-1')+'"]').click();
+      setOtype('limit');$('lim').value=px;
+    }else{
+      $('tpsl').checked=true;$('tpsl').dispatchEvent(new Event('change'));
+      $(mode).value=px;
+    }
+    calc();closeChartPanel();toast('Chart level added to order settings');
+  }
+  $('chartTradeSave').onclick=async()=>{
+    if(!pending||pending.market!==cur)return;
+    const edit=pending,ok=await srv('tpsl',{id:edit.id,tp:edit.tp,sl:edit.sl},'TP / SL saved');
+    if(ok){closeChartPanel();lineKey='-';syncLines()}
+  };
+  syncChartDraft=t=>{
+    if(draftMarket!==cur||!t){if(draftLines.length)clearDraft();return}
+    const key=[cur,t.isLim?t.lim:'',t.tp,t.sl].join('|');if(key===draftKey)return;
+    draftLines.forEach(l=>cs.removePriceLine(l));draftLines=[];draftKey=key;
+    const line=(price,color,title)=>{if(price>0)draftLines.push(cs.createPriceLine({price,color,lineWidth:2,lineStyle:2,axisLabelVisible:true,title}))};
+    if(t.isLim)line(t.lim,'#b3a4ff','Draft entry');
+    line(t.tp,'#3ddc97','Draft TP');line(t.sl,'#ffa24d','Draft SL');
+  };
+  $('plot').addEventListener('marketchange',()=>{closeChartPanel();clearDraft()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeChartPanel()});
+  chart.subscribeClick(p=>{
+    if(!p.point||!candles.length)return;
+    const price=cs.coordinateToPrice(p.point.y);if(!(price>0))return;
+    if(mode&&!panel.hidden&&!pending){pickChartPrice(price);return}
+    if(!drawing)return;
+    marks.set(cur,[...(marks.get(cur)||[]),price]);paintLevels();arm(false);
+  });
   $('plot').addEventListener('marketchange',()=>{arm(false);paintLevels()});
   function zoom(on){document.body.classList.toggle('zoomPlot',on);$('expand').textContent=on?'×':'⛶';$('expand').title=on?'Exit expanded chart':'Expand chart';$('expand').setAttribute('aria-label',$('expand').title)}
   $('expand').onclick=()=>zoom(!document.body.classList.contains('zoomPlot'));
@@ -571,7 +655,7 @@ if(LC){
 }
 const T=c=>Math.floor(c.t/1000)+TZ;
 const bar=c=>({time:T(c),open:c.o,high:c.h,low:c.l,close:c.c});
-const vbar=c=>({time:T(c),value:c.v||0,color:c.c>=c.o?'#3ddc9740':'#ff5a6a40'});
+const vbar=c=>({time:T(c),value:c.v||0,color:c.c>=c.o?'#7fd8b040':'#f08a8a40'});
 function normalizeCandles(rows,symbol,interval){
   if(!Array.isArray(rows))return [];
   const byTime=new Map();
@@ -621,15 +705,30 @@ function legend(d){
   $('lgd').innerHTML=`<span>O <b>${fmtP(c.o)}</b></span><span>H <b>${fmtP(c.h)}</b></span><span>L <b>${fmtP(c.l)}</b></span><span>C <b>${fmtP(c.c)}</b></span><span class="${ch>=0?'up':'dn'}">${pct(ch)}</span><span style="color:#ff9a6b">EMA 20 ${fmtP(e)}</span>`;
 }
 function syncLines(){
-  if(!cs)return;const a=A(),ps=a?a.pos.filter(p=>p.m===cur):[],os=a?a.ord.filter(o=>o.m===cur):[];
+ const a=A(),ps=a?a.pos.filter(p=>p.m===cur):[],os=a?a.ord.filter(o=>o.m===cur):[];
+  paintChartExits(ps);
+ if(!cs)return;
   const k=ps.map(p=>p.id+':'+p.tp+':'+p.sl).join()+'|'+os.map(o=>o.id).join();
   const trace=$('tradeTrace');
   trace.hidden=!ps.length;
   if(ps.length){const pl=ps.reduce((sum,p)=>sum+pnlOf(p),0);trace.textContent=ps.length+' open · '+sgnUsd(pl)+' PnL';trace.classList.toggle('positive',pl>=0)}
-  if(k===lineKey)return;lineKey=k;lines.forEach(l=>cs.removePriceLine(l));lines=[];
+ if(k===lineKey)return;lineKey=k;lines.forEach(l=>cs.removePriceLine(l));lines=[];
   const L=(price,color,title,style=2)=>lines.push(cs.createPriceLine({price,color,lineWidth:2,lineStyle:style,axisLabelVisible:true,title}));
   ps.forEach(p=>{L(p.entry,p.s>0?'#55e6b1':'#ff829c',(p.s>0?'Long entry ':'Short entry ')+lx(p.lev));L(p.liq,'#ff5a6a','Liq');if(p.tp)L(p.tp,'#3ddc97','TP',1);if(p.sl)L(p.sl,'#ffa24d','SL',1)});
   os.forEach(o=>L(o.px,'#8d9097',(o.s>0?'Buy ':'Sell ')+'limit',3));
+}
+let chartExitKey='';
+function paintChartExits(ps){
+ const box=$('chartQuickExits');if(!box)return;
+ const key=[store.cur,duelCtx?.id||'',cur,...ps.map(p=>p.id+':'+p.s)].join('|');
+ if(key===chartExitKey)return;chartExitKey=key;box.replaceChildren();box.hidden=!ps.length;
+ for(const p of ps){
+  const b=document.createElement('button');b.type='button';b.className='chartExit';b.dataset.exit=String(p.id);
+  const market=M[p.m]?.short||p.m.split(':').pop();
+  b.textContent='× Exit '+market+' '+(p.s>0?'Long':'Short');
+  b.setAttribute('aria-label','Quick exit '+market+' '+(p.s>0?'long':'short')+' position at market price');
+  box.append(b)
+ }
 }
 
 /* ---------- trading engine ---------- */
@@ -656,7 +755,7 @@ function engine(){if(store.cur==='guest'&&mainAcct()?.reset<=Date.now()){request
 
 /* ---------- order panel ---------- */
 const sideBtn=$('side'),go=$('go');
-qa('[data-dock-side]').forEach(b=>b.onclick=()=>document.querySelector('#side [data-s="'+b.dataset.dockSide+'"]')?.click());
+qa('[data-dock-side]').forEach(b=>b.onclick=()=>{document.querySelector('#side [data-s="'+b.dataset.dockSide+'"]')?.click();if(innerWidth<=767&&!document.body.classList.contains('fullOrder'))$('orderFold').click()});
 $('dockExpand').onclick=()=>{if(!document.body.classList.contains('fullOrder'))$('orderFold').click();$('tr').scrollTop=0};
 sideBtn.onclick=e=>{const b=e.target.closest('button');if(!b)return;side=+b.dataset.s;qa('#side button').forEach(x=>x.classList.toggle('on',x===b));calc()};
 function setOtype(o){otype=o;qa('#otype button').forEach(x=>x.classList.toggle('on',x.dataset.o===o));$('limWrap').hidden=o!=='limit';if(o==='limit'&&!$('lim').value&&M[cur])$('lim').value=+M[cur].px.toFixed(dp(M[cur].px));calc()}
@@ -664,10 +763,13 @@ $('otype').onclick=e=>{const b=e.target.closest('button');b&&setOtype(b.dataset.
 $('limMid').onclick=()=>{const m=M[cur];if(m){$('lim').value=+m.px.toFixed(dp(m.px));calc()}};
 $('pct').onclick=e=>{const b=e.target.closest('button'),a=A();if(!b||!a)return;const lev=+$('lev').value;$('col').value=Math.floor(a.bal*b.dataset.p/(1+lev*FEE)*100)/100;calc()};
 $('levp').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('lev').value=b.dataset.l;calc()};
+$('riskChallenge').onchange=e=>{const enabled=e.target.checked;if(enabled&&!window.confirm('At 1000x, a 0.1% price move against you liquidates the position.')){e.target.checked=false;return}
+  const max=enabled?1000:100;$('lev').max=String(max);$('levRangeLabel').textContent=`1x – ${max}x`;$('riskChallengeWarning').hidden=!enabled;
+  qa('#levp .challengeOnly').forEach(b=>b.hidden=!enabled);if(!enabled&&+$('lev').value>max)$('lev').value=String(max);calc()};
 $('tpsl').onchange=()=>{$('tpslWrap').hidden=!$('tpsl').checked;calc()};
 ['lev','col','lim','tp','sl'].forEach(id=>$(id).addEventListener('input',calc));
 function ticket(){
-  const m=M[cur],a=A(),col=+$('col').value||0,lev=Math.max(1,Math.min(1000,+$('lev').value|0));
+  const m=M[cur],a=A(),col=+$('col').value||0,lev=Math.max(1,Math.min(+$('lev').max||100,+$('lev').value|0));
   if(!m)return null;
   const lim=+$('lim').value,isLim=otype==='limit'&&lim>0,marketable=isLim&&((side>0&&lim>=m.px)||(side<0&&lim<=m.px));
   const entry=isLim&&!marketable?lim:m.px,fee=col*lev*FEE,liq=liqOf(entry,lev,side);
@@ -680,41 +782,45 @@ function ticket(){
   return {m,a,col,lev,entry,fee,liq,tp,sl,isLim,lim,marketable,err};
 }
 function calc(){
-  const a=A(),LV=+$('lev').value;
+  const a=A(),LV=+$('lev').value,levMax=+$('lev').max||100;
   if($('dockSummary'))$('dockSummary').textContent=LV+'× · '+(otype==='limit'?'Limit':'Market');
-  qa('[data-dock-side]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.dockSide===side)));if($('lev').dataset.painted!==String(LV)){
-    $('lev').dataset.painted=LV;
-    $('titanWing').style.setProperty('--wing-scale',(.46+.54*(LV-1)/999).toFixed(5));
-    $('lev').style.setProperty('--progress',((LV-1)/999*100)+'%');
+  qa('[data-dock-side]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.dockSide===side)));if($('lev').dataset.painted!==`${LV}/${levMax}`){
+    $('lev').dataset.painted=`${LV}/${levMax}`;
+    $('titanWing').style.setProperty('--wing-scale',(.46+.54*(LV-1)/Math.max(1,levMax-1)).toFixed(5));
+    $('lev').style.setProperty('--progress',((LV-1)/Math.max(1,levMax-1)*100)+'%');
     $('levv').textContent=LV+'×';
     qa('#levp button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.l===LV)));
     $('levv').dataset.r=LV<=25?1:LV<=150?2:LV<=600?3:4;
   }
   const available=a?'Available '+usd(a.bal):'';
   if($('avail').textContent!==available)$('avail').textContent=available;
-  const t=ticket();if(!t)return;
-  const signature=[cur,side,t.col,t.lev,t.entry,t.liq,t.isLim,t.lim,t.marketable,t.fee,t.tp,t.sl,t.err,busy,a?.bal,go.disabled].join('|');
+  const t=ticket();if(!t){if(feedIsStale){go.disabled=true;go.textContent='Price feed paused'}return} syncChartDraft(t);
+  const signature=[cur,side,t.col,t.lev,levMax,t.entry,t.liq,t.isLim,t.lim,t.marketable,t.fee,t.tp,t.sl,t.err,busy,a?.bal,go.disabled].join('|');
   if(calc.signature===signature)return;
   calc.signature=signature;
   $('sSz').textContent=usd(t.col*t.lev);$('sEn').textContent=fmtP(t.entry)+(t.isLim&&!t.marketable?' (limit)':' (est.)');$('sLq').textContent=fmtP(t.liq);
   $('sDs').textContent=(100/t.lev).toFixed(3)+'%';$('sMx').textContent=usd(t.col*MAXWIN);$('sFee').textContent=usd(t.fee);
+  const riskMove=Math.abs(t.liq-t.entry),riskPct=(riskMove/t.entry*100),riskDigits=riskPct<1?2:1;
+  {const rn=$('sRiskNote');rn.innerHTML=`<span>Liquidated if ${esc(t.m.short)} moves ${riskPct.toFixed(riskDigits)}% against you</span><b>−${usd(t.col)}</b><i style="--w:${Math.max(4,Math.min(100,100-riskPct*10)).toFixed(0)}%"></i>`;rn.title=`A ${riskPct.toFixed(riskDigits)}% move is about ${usd(riskMove)} on the price. Liquidation closes the trade and loses the collateral.`}
   const h=px=>px?`${pct(Math.min((px/t.entry-1)*side*t.lev*100,MAXWIN*100))} · ${sgnUsd(Math.max(-t.col,Math.min(t.col*t.lev*(px/t.entry-1)*side,t.col*MAXWIN)))}`:'';
   $('tpH').textContent=h(t.tp);$('slH').textContent=h(t.sl);
   go.className='go'+(side<0?' s':'');
-  if(t.err==='login'){go.disabled=false;go.textContent='Log in to trade';return}
+  if(t.err==='login'){go.disabled=false;go.textContent='Log in';return}
+  if(feedIsStale){go.disabled=true;go.textContent='Price feed paused';$('orderBalanceHint').hidden=true;return}
   const shortBalance=t.err==='Not enough balance';
   const hint=$('orderBalanceHint');
   hint.hidden=!shortBalance;
   hint.textContent=shortBalance?'Required '+usd(t.col+t.fee)+' · Available '+usd(a.bal)+'. Reduce collateral or use Max.':'';
   go.disabled=!!t.err&&!shortBalance;
-  go.innerHTML=shortBalance?'Adjust collateral':t.err?esc(t.err):`<b>${side>0?'▲':'▼'}</b> ${t.isLim?'Place limit ':''}${side>0?'Long':'Short'} ${esc(t.m.short)} ${t.lev}x`;
+  go.innerHTML=shortBalance?'Adjust collateral':t.err?esc(t.err):`${t.isLim?'Place limit · ':''}${side>0?'Long':'Short'} ${esc(t.m.short)} · ${t.lev}× · ${usd(t.col*t.lev).replace(/\.00$/,'')}`;
 }
 go.onclick=async()=>{
+  if(feedIsStale){toast('Orders are paused while live prices reconnect');return}
   const t=ticket();if(!t)return;if(t.err==='login')return openModal('mLogin');
   if(t.err==='Not enough balance'){if(innerWidth<=760&&!document.body.classList.contains('fullOrder'))$('orderFold').click();$('col').focus();return}
   if(t.err)return;
   const before=new Set(t.a.ord.map(o=>o.id)),market=cur,context=duelCtx;
-  const ok=await srv('open',{m:market,s:side,col:t.col,lev:t.lev,type:t.isLim?'limit':'market',px:t.isLim?t.lim:undefined,tp:t.tp,sl:t.sl});
+  const ok=await srv('open',{m:market,s:side,col:t.col,lev:t.lev,challenge:$('riskChallenge').checked,type:t.isLim?'limit':'market',px:t.isLim?t.lim:undefined,tp:t.tp,sl:t.sl});
   if(!ok||context!==duelCtx)return;
   const pending=t.isLim&&A()?.ord.find(o=>o.m===market&&!before.has(o.id)&&o.px===t.lim);
   if(pending)toast(document.body.classList.contains('stealth')?'Limit order placed':'Limit order placed at '+fmtP(pending.px));
@@ -724,7 +830,7 @@ go.onclick=async()=>{
 };
 
 /* ---------- tables ---------- */
-const WHY={duel:'Duel ended',reset:'Daily reset',manual:'Closed',flip:'Flipped',liq:'Liquidated',cap:'25x max win',tp:'Take profit',sl:'Stop loss'};
+const WHY={duel:'Challenge ended',reset:'Daily reset',manual:'Closed',flip:'Flipped',liq:'Liquidated',cap:'25x max win',tp:'Take profit',sl:'Stop loss'};
 let tblKey='';
 function renderTbl(force){
   const a=A();
@@ -741,7 +847,7 @@ function renderTbl(force){
     :'<p class="empty">No open positions. Choose a market and open a paper trade.</p>';
   else if(tab==='ord')$('tbl').innerHTML=a.ord.length?`<table><tr><th>Market</th><th>Limit price</th><th>Mark</th><th>Collateral</th><th>Size</th><th></th></tr>${a.ord.map(o=>`<tr><td><b>${nm(o.m)}</b> <span class="tag ${o.s>0?'up':'dn'}">${o.s>0?'Buy':'Sell'} ${o.lev}x</span></td><td class="num">${fmtP(o.px)}</td><td class="num" data-om="${o.id}">${fmtP(M[o.m]?.px)}</td><td class="num">${usd(o.col)}</td><td class="num">${usd(o.col*o.lev)}</td><td><div class="acts"><button class="x cl" data-cancel="${o.id}">Cancel</button></div></td></tr>`).join('')}</table>`
     :'<p class="empty">No open limit orders. Switch to Limit in the order panel, or click a price in the order book.</p>';
-  else $('tbl').innerHTML=a.hist.length?`<table><tr><th>Market</th><th>Entry</th><th>Exit</th><th>Result</th><th>PnL (ROE)</th><th>Closed</th><th></th></tr>${a.hist.slice(0,100).map(h=>`<tr><td><b>${nm(h.m)}</b> <span class="tag ${h.s>0?'up':'dn'}">${h.s>0?'Long':'Short'} ${lx(h.lev)}</span>${h.seal?`<br><button class="sltag ok" data-verify="${h.id}">✓ Revealed · verify receipt</button>`:''}</td><td class="num">${fmtP(h.entry)}</td><td class="num">${fmtP(h.exit)}</td><td>${WHY[h.why]||'Closed'}${h.part?' ('+Math.round(h.part*100)+'%)':''}</td><td class="num ${h.pnl>=0?'up':'dn'}">${sgnUsd(h.pnl)} (${pct(h.pnl/h.col*100)})</td><td class="num mute">${new Date(h.t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td><div class="acts"><button class="x" data-share="h:${h.id}">Share</button></div></td></tr>`).join('')}</table>`
+  else $('tbl').innerHTML=a.hist.length?`<table><tr><th>Market</th><th>Entry</th><th>Exit</th><th>Result</th><th>PnL (ROE)</th><th>Closed</th><th></th></tr>${a.hist.slice(0,100).map(h=>`<tr><td><b>${nm(h.m)}</b> <span class="tag ${h.s>0?'up':'dn'}">${h.s>0?'Long':'Short'} ${lx(h.lev)}</span>${h.seal?`<br><button class="sltag ok" data-verify="${h.id}">✓ Revealed · verify receipt</button>`:''}<p class="journalText">${h.note?esc(h.note):'No note added.'}</p></td><td class="num">${fmtP(h.entry)}</td><td class="num">${fmtP(h.exit)}</td><td>${WHY[h.why]||'Closed'}${h.part?' ('+Math.round(h.part*100)+'%)':''}${h.why==='liq'?`<p class="liqNote"><b>What happened:</b> Entry ${fmtP(h.entry)} at ${lx(h.lev)}; price moved ${pct(Math.abs(h.exit/h.entry-1)*100)} against the position before liquidation at ${fmtP(h.exit)}. Lower leverage gives more room before liquidation.</p>`:''}</td><td class="num ${h.pnl>=0?'up':'dn'}">${sgnUsd(h.pnl)} (${pct(h.pnl/h.col*100)})</td><td class="num mute">${new Date(h.t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td><div class="acts"><button class="x" data-journal="${h.id}">${h.note?'Edit note':'Add note'}</button><button class="x" data-share="h:${h.id}">Share proof card</button></div></td></tr>`).join('')}</table>`
     :'<p class="empty">No closed trades yet.</p>';
 }
 function labelCells(root){qa('table',root).forEach(t=>{const h=[...(t.rows[0]?.cells||[])].map(c=>c.textContent.trim());[...t.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{if(h[i])c.dataset.l=h[i]}))})}
@@ -756,9 +862,13 @@ $('tbl').onclick=e=>{const a=A();if(!a)return;const b=e.target.closest('button')
   if(b.dataset.close)srv('close',{id:+b.dataset.close});
   else if(b.dataset.cancel)srv('cancel',{id:+b.dataset.cancel},'Order cancelled');
   else if(b.dataset.manage)openManage(+b.dataset.manage);
+  else if(b.dataset.journal){const h=a.hist.find(x=>x.id===+b.dataset.journal);if(!h)return;currentJournalId=h.id;$('journalMarket').textContent=(M[h.m]?.short||h.m)+' · '+(h.s>0?'Long':'Short')+' '+lx(h.lev);$('journalNote').value=h.note||'';openModal('mJournal')}
   else if(b.dataset.share)shareFrom(b.dataset.share)};
+let currentJournalId=null;
+$('journalSave').onclick=async()=>{if(!currentJournalId)return;const ok=await srv('journal',{id:currentJournalId,note:$('journalNote').value},'Journal note saved privately');if(ok){closeModal('mJournal');renderTbl(true)}};
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;qa('#tabs [data-t]').forEach(x=>x.classList.toggle('on',x===b));renderTbl(true)};
 $('closeAll').onclick=()=>{if(A())srv('closeAll',{})};
+$('chartQuickExits').onclick=e=>{const b=e.target.closest('[data-exit]');if(!b)return;const id=+b.dataset.exit,p=A()?.pos.find(x=>x.id===id&&x.m===cur);if(!p)return toast('Position already closed');b.disabled=true;srv('close',{id,frac:1},'Position exited at market').finally(()=>{if(b.isConnected)b.disabled=false})};
 function refreshAll(){lineKey='-';calc();renderTbl(true);syncLines();renderList&&Object.keys(M).length&&renderList();$('snd').checked=store.snd!==false}
 
 /* ---------- PnL card ---------- */
@@ -776,12 +886,19 @@ $('still').onchange=()=>{reduceMotion=$('still').checked;try{localStorage.setIte
 osMotion.onchange=motionPref;motionPref()
 
 let cardData=null,cardBlob=null,paintId=0,previewFrame=0;
+function earnedBadges(history=[]){
+ const h=Array.isArray(history)?history:[],days=new Set(h.filter(x=>+x.t>0).map(x=>{const d=nyP(+x.t);return `${d.year}-${String(d.month).padStart(2,'0')}-${String(d.day).padStart(2,'0')}`}));
+ const now=nyP(Date.now()),today=`${now.year}-${String(now.month).padStart(2,'0')}-${String(now.day).padStart(2,'0')}`;
+ let cursor=today;if(!days.has(cursor)){const p=new Date(Date.UTC(now.year,now.month-1,now.day-1));cursor=p.toISOString().slice(0,10)}
+ let streak=0;while(days.has(cursor)&&streak<366){streak++;const [y,m,d]=cursor.split('-').map(Number);cursor=new Date(Date.UTC(y,m-1,d-1)).toISOString().slice(0,10)}
+ const badges=[];if(streak)badges.push(`${streak} day streak`);if(h.some(x=>x.pnl>0))badges.push('First win');if(h.some(x=>x.pnl>0&&+x.lev>=10))badges.push('First 10x win');if(h.length>=10)badges.push('10 trades');if(h.some(x=>x.moved5))badges.push('Survived a 5% move');return badges;
+}
 function shareFrom(key){
   const a=A(),[k,id]=key.split(':'),n=+id;let d;
   if(k==='p'){const p=a.pos.find(x=>x.id===n);if(!p)return;const m=M[p.m],pl=pnlOf(p);d={id:p.id,m:p.m,s:p.s,lev:p.lev,entry:p.entry,exit:m?.px,pnl:pl,col:p.col,open:true}}
   else{const h=a.hist.find(x=>x.id===n);if(!h)return;d={...h,open:false}}
   if(k==='p'){const p=a.pos.find(x=>x.id===n);d.seal=p&&p.seal}
-  d.sym=M[d.m]?.short||d.m.split(':').pop();d.name=shadowOn()?(myAlias||'Anonymous trader'):a.name;d.roi=d.pnl/d.col*100;d.when=new Date();
+  d.sym=M[d.m]?.short||d.m.split(':').pop();d.name=shadowOn()?(myAlias||'Anonymous trader'):a.name;d.roi=d.pnl/d.col*100;d.when=new Date();d.badges=earnedBadges(a.hist);
   cardData=d;$('cProofBox').hidden=d.open||!SRV()||!!duelCtx;$('cProofOut').innerHTML='';openModal('mCard');drawCard();
 }
 function dropPath(g,cx,cy,r){g.beginPath();g.moveTo(cx,cy-1.55*r);g.bezierCurveTo(cx+.35*r,cy-.95*r,cx+r,cy-.4*r,cx+r,cy+.15*r);g.arc(cx,cy+.15*r,r,0,Math.PI);g.bezierCurveTo(cx-r,cy-.4*r,cx-.35*r,cy-.95*r,cx,cy-1.55*r);g.closePath()}
@@ -818,17 +935,19 @@ async function drawCard(){
   const cols=[['Entry price',fmtP(d.entry)],[d.open?'Mark price':'Exit price',fmtP(d.exit)]];
   if(showUsd)cols.push(['PnL',sgnUsd(d.pnl)]);else cols.push(['Leverage',lx(d.lev)]);
   cols.forEach(([l,v],i)=>{const x=72+i*215;g.font='600 16px Manrope, sans-serif';g.fillStyle='#85878e';g.fillText(l,x,502);g.font='700 30px Manrope, sans-serif';g.fillStyle=i===2&&showUsd?col:'#ecedf0';g.fillText(v,x,542)});
+  const cardBadges=(d.badges||[]).slice(0,3);if(cardBadges.length){g.font='700 15px Manrope, sans-serif';g.fillStyle='#d6c9ff';g.fillText('BADGES  ·  '+cardBadges.join('   ·   '),72,580,1040)}
   g.fillStyle='rgba(255,255,255,.08)';g.fillRect(70,590,W-140,1);
   g.font='700 20px Manrope, sans-serif';g.fillStyle='#ecedf0';g.fillText('@'+d.name,72,630);
   g.font='600 17px Manrope, sans-serif';g.fillStyle='#85878e';g.textAlign='right';
-  if(d.proof){g.fillStyle='#5ff0ae';g.fillText(`✓ Verified proof  ·  ${location.host}/?proof=${d.proof}`,W-72,630)}else g.fillText(`${SITE}  ·  paper trading  ·  ${d.when.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}`,W-72,630);g.textAlign='left';
+  const dateLabel=d.when.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  if(d.proof){g.fillStyle='#5ff0ae';g.fillText(`Receipt · ${location.host}/receipt/${d.proof} · ${dateLabel}`,W-72,630)}else g.fillText(`${SITE} · paper trading · ${dateLabel}`,W-72,630);g.textAlign='left';
   const png=await new Promise(r=>c.toBlob(r,'image/png'));
   if(idPaint!==paintId)return;
   cardBlob=png;$('cardCv').getContext('2d').drawImage(c,0,0);$('cardCv').style.visibility='visible';
   for(const id of ['cDl','cCp','cSh','clipBtn'])$(id).disabled=false;
   playGlow(col);
-  const txt=`${d.s>0?'Long':'Short'} ${d.sym} ${lx(d.lev)}: ${pct(d.roi)} on Stark Liquid (paper trading)`;
-  $('cX').href='https://x.com/intent/tweet?text='+encodeURIComponent(txt)+'&url='+encodeURIComponent(location.origin);
+  const txt=`${d.s>0?'Long':'Short'} ${d.sym} ${lx(d.lev)}: ${pct(d.roi)} on Stark Liquid. Paper trade receipt with Starknet batch proof${d.proof?' below':''}.`;
+  $('cX').href='https://x.com/intent/tweet?text='+encodeURIComponent(txt)+'&url='+encodeURIComponent(d.proof?proofUrl(d.proof):location.origin);
   $('cSh').hidden=!(navigator.canShare&&navigator.canShare({files:[new File([cardBlob],'pnl.png',{type:'image/png'})]}));
 }
 
@@ -907,11 +1026,15 @@ function paintStats(){
   $('stWho').textContent=shadowOn()&&myAlias?myAlias+' (codename today)':a.name;
   const k=[['Equity',usd(eq),eq>=base?'up':'dn'],["Today's PnL",sgnUsd(eq-base),eq>=base?'up':'dn'],['Realised PnL',sgnUsd(tot),tot>=0?'up':'dn'],['Win rate',n?(w/n*100).toFixed(0)+'%':'—',''],['Trades',String(n),''],['Volume',big(vol),''],['Best ROE',n?pct(best[0].pnl/best[0].col*100):'—',n&&best[0].pnl>0?'up':''],['Liquidations',String(liq),liq?'dn':''],['Refills',String(a.refills||0),'']];
   $('kp').innerHTML=k.map(([l,v,c],i)=>`<div style="--lag:${i*28}ms"><span>${l}</span><strong class="num ${c}">${esc(v)}</strong></div>`).join('');
-  $('accountMode').textContent=duelCtx?'DUEL / PAPER TRADING':a.type==='guest'?'GUEST / PAPER TRADING':'RANKED / PAPER TRADING';
+  const badges=earnedBadges(H);$('badgePanel').hidden=!badges.length;$('badgeStrip').innerHTML=badges.map(x=>`<span class="earnedBadge">✦ ${esc(x)}</span>`).join('');
+  const avgLev=n?H.reduce((s,h)=>s+(+h.lev||0),0)/n:0,avgHold=n?H.reduce((s,h)=>s+Math.max(0,(+h.t||0)-(+h.t0||h.t||0)),0)/n:0,holdLabel=avgHold<60000?'under 1 min':avgHold<36e5?Math.round(avgHold/60000)+' min':avgHold<864e5?(avgHold/36e5).toFixed(1)+' hr':(avgHold/864e5).toFixed(1)+' days',largestLoss=n?Math.min(0,...H.map(h=>+h.pnl||0)):0;
+  const journalStats=[['Win rate',n?Math.round(w/n*100)+'%':'—'],['Average leverage',n?avgLev.toFixed(1)+'x':'—'],['Average hold',n?holdLabel:'—'],['Largest loss',n?sgnUsd(largestLoss):'—']];$('journalKp').innerHTML=journalStats.map(([l,v])=>`<div><span>${l}</span><strong class="num">${esc(v)}</strong></div>`).join('');
+  const noted=H.filter(h=>h.note).slice(0,4);$('journalEntries').innerHTML=noted.map(h=>`<div class="journalEntry"><b>${esc(M[h.m]?.short||h.m)} · ${new Date(h.t).toLocaleDateString()}</b><br>${esc(h.note)}</div>`).join('')||'<p class="mute" style="font-size:12px">Add a note from the History tab after closing a trade.</p>';
+  $('accountMode').textContent=duelCtx?'CHALLENGE / PAPER TRADING':a.type==='guest'?'GUEST / PAPER TRADING':'RANKED / PAPER TRADING';
   const review=$('sessionReview');
   const latest=H.slice().sort((x,y)=>y.t-x.t).slice(0,5);
   review.innerHTML='<div class="lbl">Recent closed trades</div>'+(latest.length?latest.map(h=>`<button data-review="${esc(h.m)}"><span>${esc(M[h.m]?.short||h.m)} <small>${h.s>0?'Long':'Short'} · ${lx(h.lev)}</small></span><b class="${h.pnl>=0?'up':'dn'}">${sgnUsd(h.pnl)} ↗</b></button>`).join(''):'<p class="mute">Closed paper trades will appear here. Select one to revisit its market.</p>');
-  review.onclick=e=>{const symbol=e.target.closest('button')?.dataset.review;if(!symbol)return;if(!M[symbol])return toast('Market unavailable');closeModal('mStats');select(symbol);setView('chart')};
+  review.onclick=e=>{const symbol=e.target.closest('button')?.dataset.review;if(!symbol)return;if(!M[symbol])return toast('Market unavailable');closeModal('mStats');select(symbol);setView(marketView())};
 
   const s=$('eqSvg'),pts=a.eq.length>1?a.eq:[{v:base},{v:eq}],W=s.clientWidth||700,Hh=s.clientHeight||220,P=16;
   const vals=pts.map(p=>p.v),lo=Math.min(...vals,base),hi=Math.max(...vals,base),sp=hi-lo||1;
@@ -980,6 +1103,25 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- server accounts (Privy) ---------- */
 
+let onboardStep=0;
+function paintOnboard(step){
+ onboardStep=step;const done=step===4;
+ $('onboardProgress').textContent=done?'GUIDED PAPER TRADE COMPLETE':`FIRST TRADE · STEP ${step} OF 3`;
+ $('onboardTitle').textContent=done?'Your first position is open':'Start with '+(step===1?'BTC':step===2?'10x leverage':'a small long');
+ $('onboardText').textContent=done?'Nice work. Your position is in the Positions panel below the chart. It shows size, entry, mark price and simulated PnL; you can close it any time.':step===1?'Choose BTC-USD for this guided paper trade.':step===2?'Set leverage to 10x. Lower leverage leaves more room before liquidation.':'Open a $10 virtual collateral long on BTC-USD at 10x. This is a paper trade.';
+ $('onboardCallout').textContent=done?'Your position and PnL are simulated. No deposits, real money or onchain execution.':'No deposits or real money. Your simulated balance is $10,000.';
+ $('onboardNext').textContent=done?'View positions':step===1?'Choose BTC-USD':step===2?'Set leverage to 10x':'Open $10 paper long';
+ $('onboardSkip').hidden=done;
+}
+function startOnboarding(){paintOnboard(1);openModal('mOnboard')}
+$('onboardSkip').onclick=async()=>{if(await srv('onboarding',{}))closeModal('mOnboard')};
+$('onboardNext').onclick=async()=>{
+ if(onboardStep===1){if(M.BTC)select('BTC');setView('chart');paintOnboard(2);return}
+ if(onboardStep===2){$('lev').value='10';calc();paintOnboard(3);return}
+ if(onboardStep===3){if(!mainAcct())return openModal('mLogin');if(!M.BTC)return toast('Waiting for BTC market data');select('BTC');side=1;qa('#side button').forEach(b=>b.classList.toggle('on',b.dataset.s==='1'));setOtype('market');$('col').value='10';$('lev').value='10';calc();const ok=await srv('open',{m:'BTC',s:1,col:10,lev:10,challenge:false,type:'market'});if(ok){await srv('onboarding',{});paintOnboard(4)}return}
+ closeModal('mOnboard');setView('pos');tab='pos';qa('#tabs [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==='pos'));renderTbl(true);
+};
+
 const guestEngine=(()=>{
  const MAXLEV=1000, MAX_POS=25, MAX_ORD=25;
  class HttpErr extends Error{constructor(status,message){super(message)}}
@@ -999,7 +1141,7 @@ function newAccount(name) {
   const pnl = why === 'liq' ? -col : why === 'cap' ? col * MAXWIN : Math.max(-col, Math.min(rawPnl(p, exit) * part, col * MAXWIN));
   a.bal += col + pnl;
   if (part >= 1) a.pos = a.pos.filter(x => x.id !== p.id); else { p.col -= col; p.fee = (p.fee || 0) * (1 - part); }
-  const h = { id: uid(), m: p.m, s: p.s, lev: p.lev, col, entry: p.entry, exit, pnl, why, part: part < 1 ? part : undefined, t0: p.t, t: at, seal: p.seal, salt: p.salt };
+  const h = { id: uid(), m: p.m, s: p.s, lev: p.lev, col, entry: p.entry, exit, pnl, why, moved5: !!p.moved5, part: part < 1 ? part : undefined, t0: p.t, t: at, seal: p.seal, salt: p.salt };
   a.hist.unshift(h); a.hist = a.hist.slice(0, 300);
   a.realized += pnl; a.trades += 1; if (pnl > 0) a.wins += 1;
   const roe = pnl / col * 100;
@@ -1024,7 +1166,8 @@ function openInto(a, o, entry, at = Date.now()) {
   for (const p of [...a.pos]) {
     let px; try { px = await mid(cache, p.m); } catch { continue; }
     const L = p.s > 0, cap = capOf(p.entry, p.lev, p.s);
-    if (L ? px <= p.liq : px >= p.liq) closeInto(a, p, p.liq, 'liq');
+    const liqHit=L?px<=p.liq:px>=p.liq;if(!liqHit&&p.entry>0&&Math.abs(px/p.entry-1)>=.05)p.moved5=true;
+    if (liqHit) closeInto(a, p, p.liq, 'liq');
     else if (p.sl && (L ? px <= p.sl : px >= p.sl)) closeInto(a, p, p.sl, 'sl');
     else if (p.tp && (L ? px >= p.tp : px <= p.tp) && (L ? p.tp <= cap : p.tp >= cap)) closeInto(a, p, p.tp, 'tp');
     else if (L ? px >= cap : px <= cap) closeInto(a, p, cap, 'cap');
@@ -1039,8 +1182,10 @@ async function apply(a, act, body, cache) {
   const findPos = id => { const p = a.pos.find(x => x.id === +id); if (!p) throw new HttpErr(404, 'Position not found'); return p; };
   switch (act) {
     case 'me': return;
+    case 'journal': {const h=a.hist.find(x=>x.id===+body.id);if(!h)throw Error('Closed trade not found');const note=String(body.note||'').trim();if(note.length>500)throw Error('Journal notes are limited to 500 characters');if(note)h.note=note;else delete h.note;return;}
      case 'open': {
-      const s = body.s === -1 ? -1 : 1, col = num(body.col, 1, 1e9), lev = Math.round(num(body.lev, 1, MAXLEV));
+      const maxLev=body.challenge===true?MAXLEV:100;
+      const s = body.s === -1 ? -1 : 1, col = num(body.col, 1, 1e9), lev = Math.round(num(body.lev, 1, maxLev));
       const fee = col * lev * FEE, tp = optPx(body.tp), sl = optPx(body.sl), px = await mid(cache, body.m);
       if (col + fee > a.bal + 1e-9) throw new HttpErr(400, 'Not enough balance');
       if (a.pos.length >= MAX_POS) throw new HttpErr(400, `Max ${MAX_POS} open positions`);
@@ -1087,7 +1232,7 @@ async function apply(a, act, body, cache) {
       openInto(a, { m: p.m, s: -p.s, col, lev, fee }, px); return;
     }
     case 'refill': {
-      if (a.isDuel) throw new HttpErr(400, 'No refills in a duel');
+  if (a.isDuel) throw new HttpErr(400, 'Refills are unavailable during a trading challenge');
       if (a.pos.length || a.ord.length || a.bal >= 1) throw new HttpErr(400, 'Refills are only for empty accounts');
       a.bal = START; a.refills += 1; a.eq.push({ t: Date.now(), v: START }); return;
     }
@@ -1109,7 +1254,7 @@ function enterGuest(){return; // Guest entry is disabled.
  wantPrivy=false;myAlias=null;store.cur='guest';
  if(!store.accts.guest||store.accts.guest.reset<=Date.now())store.accts.guest=guestEngine.fresh();
  save();closeModal('mLogin');hideHero(true);paintAcct();refreshAll();paintShadow();
- if(innerWidth<=760)setView('chart');
+ if(innerWidth<=760)setView(marketView());
  toast('Guest mode. Trades stay in this browser.');
 }
 
@@ -1125,7 +1270,7 @@ async function api(act,body){
 let busy=false;
 async function srv(act,body,msg){
   if(busy){toast('One moment…');return false}busy=true;go.disabled=true;
-  try{const dc=duelCtx,owner=store.cur;const j=owner==='guest'&&!dc?await guestEngine.trade(act,body):await api(dc?`duel/${dc.id}/${act}`:act,body);if(store.cur!==owner||duelCtx!==dc)return false;lastSync=Date.now();if(dc){duelApply(j)}else{if(j.alias)myAlias=j.alias;applyServer(j.account);paintShadow()}if(msg)toast(msg);return true}
+  try{const dc=duelCtx,owner=store.cur;const j=owner==='guest'&&!dc?await guestEngine.trade(act,body):await api(dc?`duel/${dc.id}/${act}`:act,body);if(store.cur!==owner||duelCtx!==dc)return false;lastSync=Date.now();if(dc){duelApply(j)}else{if(j.alias)myAlias=j.alias;applyServer(j.account);paintShadow();if(act==='me'&&j.firstAccount&&!j.account.onboardingDone)setTimeout(startOnboarding,350)}if(msg)toast(msg);return true}
   catch(e){toast(e.message);return false}finally{busy=false;calc()}
 }
 function applyServer(acc){
@@ -1192,12 +1337,12 @@ $('lbDay').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;lbDay=b
 async function paintBoard(){
   const T=$('lbTbl');if(!T.innerHTML)T.innerHTML='<p class="empty">Loading…</p>';
   let d;try{const h={};if(SRV()&&PV().getAccessToken){const t=store.cur?.startsWith('s:')?sessionStorage.getItem('sl_shadow_token'):await PV().getAccessToken().catch(()=>null);if(t)h.authorization='Bearer '+t}
-    const r=await fetch('/api/leaderboard'+(lbDay==='yesterday'?'?day=yesterday':''),{headers:h});d=await r.json();if(!r.ok)throw Error(d.error)}
+    const query=lbDay==='week'||lbDay==='month'?'?period='+lbDay:lbDay==='yesterday'?'?day=yesterday':'';const r=await fetch('/api/leaderboard'+query,{headers:h});d=await r.json();if(!r.ok)throw Error(d.error)}
   catch(e){T.innerHTML='<p class="empty">The leaderboard is only available on the live site. It needs the Stark Liquid server.</p>';$('lbMe').innerHTML='';return}
-  $('lbSub').textContent=lbDay==='yesterday'?`Final results for ${fmtDay(d.day)} · ${d.players} trader${d.players===1?'':'s'}`:`${d.players} ranked trader${d.players===1?'':'s'} today · resets in ${untilReset()} (00:00 ET)`;
+  $('lbSub').textContent=lbDay==='yesterday'?`Final results for ${fmtDay(d.day)} · ${d.players} trader${d.players===1?'':'s'}`:lbDay==='today'?`${d.players} ranked trader${d.players===1?'':'s'} today · resets in ${untilReset()} (00:00 ET)`: `${d.players} ranked trader${d.players===1?'':'s'} · ${lbDay==='week'?'last 7 days':'last 30 days'}`;
   const me=d.me;
   $('lbMe').innerHTML=SRV()&&me?`<div class="lbme"><div><b>You</b> <span class="mute">· ${esc(A().name)}</span></div><div class="num"><b>${me.rank?'#'+me.rank:'Outside top 100'}</b> <span class="${me.pnl>=0?'up':'dn'}">${sgnUsd(me.pnl)}</span></div></div>`
-    :`<div class="lbme"><span>${SRV()?(lbDay==='yesterday'?'You had no closed trades yesterday.':'Close your first trade today to get ranked.'):'Log in with your Shadow Key to join the leaderboard.'}</span>${SRV()?'':'<button class="btn metal" id="lbLogin">Log in</button>'}</div>`;
+    :`<div class="lbme"><span>${SRV()?(lbDay==='yesterday'?'You had no closed trades yesterday.':lbDay==='week'?'Close a paper trade this week to join the board.':lbDay==='month'?'Close a paper trade in the last 30 days to join the board.':'Close your first trade today to get ranked.'):'Log in to join the leaderboard.'}</span>${SRV()?'':'<button class="btn metal" id="lbLogin">Log in</button>'}</div>`;
   const L=$('lbLogin');if(L)L.onclick=()=>{closeModal('mBoard');openModal('mLogin')};
   T.innerHTML=d.rows.length?`<table><tr><th>#</th><th>Trader</th><th>PnL</th><th>ROI</th><th>Win rate</th><th>Trades</th><th>Best trade</th></tr>${d.rows.map(r=>{
     const best=r.best?`${esc(M[r.best.m]?.short||String(r.best.m).split(':').pop())} ${lx(r.best.lev)} ${pct(r.best.roe)}`:'—';
@@ -1257,7 +1402,7 @@ const LINK=()=>location.origin+location.pathname;
 /* ---------- copy trades: trader view ---------- */
 let boardRows=[],boardMe=null,curTrader=null;
 $('lbTbl').addEventListener('click',e=>{const tr=e.target.closest('tr[data-tk]');if(!tr)return;const r=boardRows.find(x=>x.key===tr.dataset.tk);if(r)openTrader(r)});
-function openTrader(r){curTrader=r;closeModal('mBoard');$('trT').textContent=r.name;$('trSub').textContent=`Rank #${r.rank} today · ${r.trades} trade${r.trades===1?'':'s'}`;
+function openTrader(r){curTrader=r;closeModal('mBoard');$('trT').textContent=r.name;$('trSub').textContent=`Rank #${r.rank} · ${lbDay==='week'?'last 7 days':lbDay==='month'?'last 30 days':lbDay} · ${r.trades} trade${r.trades===1?'':'s'}`;
   $('trKp').innerHTML=[['PnL today',sgnUsd(r.pnl),r.pnl>=0?'up':'dn'],['ROI',pct(r.roi),r.roi>=0?'up':'dn'],['Win rate',r.trades?Math.round(r.wins/r.trades*100)+'%':'—',''],['Open positions',String(r.open??(r.pos||[]).length),'']].map(([l,v,c])=>`<div><span>${l}</span><strong class="num ${c}">${esc(v)}</strong></div>`).join('');
   paintTrader();openModal('mTrader')}
 function paintTrader(){const r=curTrader;if(!r)return;const mine=boardMe&&boardMe.key===r.key,P=r.pos||[];
@@ -1294,11 +1439,11 @@ function trackInvites(j){
 }
 function announceJoin(d,me){
  const other=Object.entries(d.players).find(([key])=>key!==me)?.[1];
- const label=(other?.name||'Player 2')+' joined your duel';
+ const label=(other?.name||'Player 2')+' joined your challenge';
  toast(label);
  if($('mInvite').classList.contains('open')&&$('ivBody').dataset.id===d.id)closeModal('mInvite');
  const box=$('duLink');box.dataset.id=d.id;
- box.innerHTML='<div class="du" role="status"><b></b><button class="btn metal">Enter duel</button></div>';
+ box.innerHTML='<div class="du" role="status"><b></b><button class="btn metal">Enter challenge</button></div>';
  box.querySelector('b').textContent=label;
  box.querySelector('button').onclick=()=>{closeModal('mDuels');enterDuel(d.id)};
  if(!duelCtx)showDuelReady(d,me,label)
@@ -1306,8 +1451,8 @@ function announceJoin(d,me){
 function showDuelReady(d,me,label){
  const bar=$('duelBar'),other=Object.entries(d.players).find(([key])=>key!==me)?.[1];
  bar.hidden=false;bar.dataset.ready=d.id;
- bar.innerHTML='<span class="sw" role="status"></span><span class="mute" id="duReadyTime"></span><span class="sp"></span><button class="btn metal" id="duEnter">Enter duel</button>';
- bar.querySelector('.sw').textContent=label||'Live duel vs '+(other?.name||'Opponent');
+ bar.innerHTML='<span class="sw" role="status"></span><span class="mute" id="duReadyTime"></span><span class="sp"></span><button class="btn metal" id="duEnter">Enter challenge</button>';
+ bar.querySelector('.sw').textContent=label||'Live challenge vs '+(other?.name||'Opponent');
  const timer=$('duReadyTime');timer.dataset.end=d.end;timer.textContent=left(d.end-Date.now())+' left';
  $('duEnter').onclick=()=>enterDuel(d.id)
 }
@@ -1330,19 +1475,19 @@ const setPending=v=>{pendingAccept=v;try{v?sessionStorage.setItem('sl_pending_du
 $('duDur').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;duDur=b.dataset.d;qa('#duDur button').forEach(x=>x.classList.toggle('on',x===b))};
 const DURL={'15m':'15-minute','1h':'1-hour','24h':'24-hour'};
 const duelUrl=id=>LINK()+'?duel='+id;
-function linkBox(id,dur){const u=duelUrl(id),txt=`I challenge you to a ${DURL[dur]||''} paper-trading duel on Stark Liquid. $1,000 each, best return wins ⚔️`;
+function linkBox(id,dur){const u=duelUrl(id),txt=`Join my free ${DURL[dur]||''} paper trading challenge on Stark Liquid. We each get virtual funds; no entry fee or stakes. ⚔️`;
   return `<div class="dlink"><code>${esc(u)}</code><div class="row2"><button class="btn metal" data-copy="${esc(u)}">Copy link</button>${navigator.share?`<button class="btn" data-sharelink="${esc(u)}" data-txt="${esc(txt)}">Share</button>`:''}<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(txt+' '+u)}">WhatsApp</a><a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=${encodeURIComponent(txt)}&url=${encodeURIComponent(u)}">Post on X</a></div></div>`}
 document.addEventListener('click',async e=>{const c=e.target.closest('[data-copy]');if(c){try{await navigator.clipboard.writeText(c.dataset.copy);toast('Link copied. Send it to a friend.')}catch(x){toast('Copy failed. Press and hold the link to copy it.')}return}
-  const s2=e.target.closest('[data-sharelink]');if(s2){try{await navigator.share({title:'Stark Liquid duel',text:s2.dataset.txt,url:s2.dataset.sharelink})}catch(x){}}});
-async function openDuels(){if(duWatchOwner!==store.cur)resetDuelWatch();openModal('mDuels');if(!(store.cur&&store.accts[store.cur]?.type==='privy')){$('duList').innerHTML='<p class="empty">Log in to create and join duels.</p>';return}loadDuels()}
+  const s2=e.target.closest('[data-sharelink]');if(s2){try{await navigator.share({title:'Stark Liquid trading challenge',text:s2.dataset.txt,url:s2.dataset.sharelink})}catch(x){}}});
+async function openDuels(){if(duWatchOwner!==store.cur)resetDuelWatch();openModal('mDuels');if(!(store.cur&&store.accts[store.cur]?.type==='privy')){$('duList').innerHTML='<p class="empty">Log in to create and join free trading challenges.</p>';return}loadDuels()}
 $('duGo').onclick=async()=>{if(needLogin())return;const b=$('duGo');b.disabled=true;
   try{const owner=store.cur,j=await apiMain('duel/create',{dur:duDur,dark:$('duDark').checked});
   if(owner!==store.cur)return;
-  waitingDuels.add(j.duel.id);scheduleDuelWatch();$('duLink').dataset.id=j.duel.id;$('duLink').innerHTML=`<p style="margin:12px 0 0"><b>Duel created.</b> Send this link to a friend. The ${DURL[j.duel.dur]} clock starts when they accept.</p>`+linkBox(j.duel.id,j.duel.dur);loadDuels()}
+  waitingDuels.add(j.duel.id);scheduleDuelWatch();$('duLink').dataset.id=j.duel.id;$('duLink').innerHTML=`<p style="margin:12px 0 0"><b>Challenge created.</b> Send this link to a friend. The ${DURL[j.duel.dur]} clock starts when they accept. This is free paper practice.</p>`+linkBox(j.duel.id,j.duel.dur);loadDuels()}
   catch(e){toast(e.message)}finally{b.disabled=false}};
 async function loadDuels(snapshot){
   const owner=store.cur,seq=++duListSeq;let j;
-  try{j=snapshot||await apiMain('duels/mine')}catch(e){if(owner===store.cur&&seq===duListSeq)$('duList').textContent=e.message||'Unable to load duels.';return}
+  try{j=snapshot||await apiMain('duels/mine')}catch(e){if(owner===store.cur&&seq===duListSeq)$('duList').textContent=e.message||'Unable to load challenges.';return}
   if(owner!==store.cur||seq!==duListSeq)return;
   trackInvites(j);
   if(!j.duels.some(d=>d.id===$('duLink').dataset.id&&['open','live'].includes(d.status)))$('duLink').replaceChildren();
@@ -1360,22 +1505,22 @@ async function loadDuels(snapshot){
   $('duList').innerHTML=D.length?D.map(d=>{const opp=Object.entries(d.players).find(([k])=>k!==me),mp=d.players[me]||{},op=opp?opp[1]:null;
     const vs=(op?`You vs ${esc(op.name)}`:'Waiting for a friend')+(d.dark?'<span class="dktag">Dark</span>':'');
     let info='',acts='';
-    if(d.status==='open'){info=`${DURL[d.dur]} duel · created ${fmtWhen(d.created)}`;acts=`<button class="btn metal" data-copy="${esc(duelUrl(d.id))}">Copy link</button>${d.by===me?`<button class="btn" data-dcancel="${d.id}">Cancel</button>`:''}`}
-    else if(d.status==='live'){info=`Live · ${left(d.end-Date.now())} left`;acts=`<button class="go" style="padding:9px 14px;width:auto" data-denter="${d.id}">${duelCtx&&duelCtx.id===d.id?'Trading now':'Trade this duel'}</button>`}
+    if(d.status==='open'){info=`${DURL[d.dur]} challenge · created ${fmtWhen(d.created)}`;acts=`<button class="btn metal" data-copy="${esc(duelUrl(d.id))}">Copy link</button>${d.by===me?`<button class="btn" data-dcancel="${d.id}">Cancel</button>`:''}`}
+    else if(d.status==='live'){info=`Live · ${left(d.end-Date.now())} left`;acts=`<button class="go" style="padding:9px 14px;width:auto" data-denter="${d.id}">${duelCtx&&duelCtx.id===d.id?'Trading now':'Enter challenge'}</button>`}
     else{const w=d.winner==='draw'?'Draw':d.winner===me?'You won':'You lost';info=`${w} · ${usd(mp.final??mp.bal)} vs ${op?usd(op.final??op.bal):'—'}`;acts=`<button class="btn" data-dres="${d.id}">Result</button>`}
-    return `<div class="du" data-stage="${d.status==='live'?'live':d.status==='open'?'open':'done'}"><div><span class="vs">${vs}</span><small>${info}</small></div><div class="acts2">${acts}</div></div>`}).join(''):'<p class="empty">No duels yet. Create one and send the link to a friend.</p>';
+  return `<div class="du" data-stage="${d.status==='live'?'live':d.status==='open'?'open':'done'}"><div><span class="vs">${vs}</span><small>${info}</small></div><div class="acts2">${acts}</div></div>`}).join(''):'<p class="empty">No challenges yet. Create a free one and send the link to a friend.</p>';
   duelCache=Object.fromEntries(j.duels.map(d=>[d.id,d]));duelMe=me}
 let duelCache={},duelMe=null;
 $('duList').onclick=async e=>{const en=e.target.closest('[data-denter]'),ca=e.target.closest('[data-dcancel]'),rs=e.target.closest('[data-dres]');
   if(en){closeModal('mDuels');enterDuel(en.dataset.denter)}
-  else if(ca){try{await apiMain(`duel/${ca.dataset.dcancel}/cancel`,{});toast('Duel cancelled');loadDuels()}catch(x){toast(x.message)}}
+  else if(ca){try{await apiMain(`duel/${ca.dataset.dcancel}/cancel`,{});toast('Challenge cancelled');loadDuels()}catch(x){toast(x.message)}}
   else if(rs){const d=duelCache[rs.dataset.dres];if(d){closeModal('mDuels');showResult(d,duelMe)}}};
 async function enterDuel(id){
-  try{const j=await apiMain(`duel/${id}/me`);if(j.duel.status!=='live'){if(j.duel.status==='done')return showResult(j.duel,j.me);return toast('This duel has not started yet')}
+  try{const j=await apiMain(`duel/${id}/me`);if(j.duel.status!=='live'){if(j.duel.status==='done')return showResult(j.duel,j.me);return toast('This challenge has not started yet')}
     $('duLink').replaceChildren();delete $('duelBar').dataset.ready;
     const main=store.accts[store.cur];duelCtx={id,view:j.duel,me:j.me,sub:{...j.account,type:'privy',name:main?.name||j.account.name}};
     lineKey='-';tblKey='';paintAcct();renderTbl(true);tick();paintDuelBar();$('duelBar').hidden=false;
-    toast('Duel mode: your trades use the $1,000 duel balance');armDuelEnd()}
+    toast('Challenge mode: your paper trades use a separate $1,000 virtual balance');armDuelEnd()}
   catch(e){toast(e.message)}}
 function exitDuel(){$('duelBar').hidden=true;duelCtx=null;clearTimeout(duelEndT);lineKey='-';tblKey='';paintAcct();renderTbl(true);tick();checkLiveDuel()}
 function duelApply(j){
@@ -1394,11 +1539,11 @@ function updateDuelClock(){
 function paintDuelBar(){const bar=$('duelBar');
   if(!duelCtx){return}
   const v=duelCtx.view,me=duelCtx.me,mp={...v.players[me],bal:duelCtx.sub.bal,reserved:duelCtx.sub.ord.reduce((s,o)=>s+o.col+o.fee,0),pos:duelCtx.sub.pos},op=Object.entries(v.players).find(([k])=>k!==me)?.[1];
-  const hid=!!op?.hidden,r1=(eqOf(mp)/1000-1)*100,r2=op&&!hid?(eqOf(op)/1000-1)*100:0,lead=hid?'Dark duel · scores revealed at the end':r1>r2?'You lead':r1<r2?`${esc(op?.name||'')} leads`:'Level';
+  const hid=!!op?.hidden,r1=(eqOf(mp)/1000-1)*100,r2=op&&!hid?(eqOf(op)/1000-1)*100:0,lead=hid?'Private challenge · scores revealed at the end':r1>r2?'You lead':r1<r2?`${esc(op?.name||'')} leads`:'Level';
   const key=[v.id,me,op?.name,hid,pct(r1),pct(r2),lead].join('|');
   if(bar.dataset.score===key&&$('duMain'))return;
   bar.dataset.score=key;
-  bar.innerHTML=`<span class="sw">⚔ Duel vs ${esc(op?.name||'…')}</span><span class="sc"><span>You <b class="num ${r1>=0?'up':'dn'}">${pct(r1)}</b></span><span>${esc(op?.name||'Them')} ${hid?`<b class="dktag" style="margin:0">${LOCKI}Hidden</b>`:`<b class="num ${r2>=0?'up':'dn'}">${pct(r2)}</b>`}</span><span class="mute">${lead}</span></span><span class="sp"></span><span class="tm" id="duTm">${left(v.end-Date.now())}</span><button class="btn" id="duMain">Main account</button>`;
+  bar.innerHTML=`<span class="sw">⚔ Challenge vs ${esc(op?.name||'…')}</span><span class="sc"><span>You <b class="num ${r1>=0?'up':'dn'}">${pct(r1)}</b></span><span>${esc(op?.name||'Them')} ${hid?`<b class="dktag" style="margin:0">${LOCKI}Hidden</b>`:`<b class="num ${r2>=0?'up':'dn'}">${pct(r2)}</b>`}</span><span class="mute">${lead}</span></span><span class="sp"></span><span class="tm" id="duTm">${left(v.end-Date.now())}</span><button class="btn" id="duMain">Main account</button>`;
   updateDuelClock();
   $('duMain').onclick=()=>{exitDuel();toast('Back to your main account')}}
 let duelEndT=0,duelTick=0,duelPoll=0;
@@ -1428,39 +1573,39 @@ setInterval(()=>{
 function showResult(d,me){
   const opp=Object.entries(d.players).find(([k])=>k!==me),mp=d.players[me],op=opp?.[1];
   const r1=((mp?.final??mp?.bal??1000)/1000-1)*100,r2=op?((op.final??op.bal)/1000-1)*100:0;
-  const head=d.winner==='draw'?'It\'s a draw':d.winner===me?'You won the duel 🏆':`${esc(op?.name||'They')} won`;
-  const txt=d.winner===me?`I just won a ${DURL[d.dur]} 1v1 trading duel on Stark Liquid (${pct(r1)} vs ${pct(r2)}). Who's next? ⚔️`:`Rematch time. ${DURL[d.dur]} duel on Stark Liquid ⚔️`;
+  const head=d.winner==='draw'?'It\'s a draw':d.winner===me?'You topped the challenge 🏆':`${esc(op?.name||'They')} topped the challenge`;
+  const txt=d.winner===me?`I topped a free ${DURL[d.dur]} paper trading challenge on Stark Liquid (${pct(r1)} vs ${pct(r2)}). Virtual funds only. Who's next? ⚔️`:`Ready for another free ${DURL[d.dur]} paper trading challenge on Stark Liquid? ⚔️`;
   const gap=Math.abs((mp?.final??mp?.bal??1000)-(op?.final??op?.bal??1000));
   const change=(mp?.final??mp?.bal??1000)-1000;
-  $('rsBody').innerHTML=`<div class="arenaHead"><small>${d.dark?'DARK':'OPEN'} DUEL · ${DURL[d.dur].toUpperCase()}</small><h2 id="rsT">Match recap</h2></div><div class="rsbig ${d.winner===me?'up':d.winner==='draw'?'':'dn'}">${head}</div>
+  $('rsBody').innerHTML=`<div class="arenaHead"><small>${d.dark?'PRIVATE':'OPEN'} CHALLENGE · ${DURL[d.dur].toUpperCase()}</small><h2 id="rsT">Challenge recap</h2></div><div class="rsbig ${d.winner===me?'up':d.winner==='draw'?'':'dn'}">${head}</div>
     <div class="rsvs"><div><b class="num ${r1>=0?'up':'dn'}">${pct(r1)}</b><span class="mute">You · ${usd(mp?.final??mp?.bal??0)}</span></div><span class="mid">VS</span><div><b class="num ${r2>=0?'up':'dn'}">${pct(r2)}</b><span class="mute">${esc(op?.name||'')} · ${op?usd(op.final??op.bal):'—'}</span></div></div>
     <div class="duMetrics"><div>Your paper PnL<b>${sgnUsd(change)}</b></div><div>Final gap<b>${usd(gap)}</b></div><div>Trades closed<b>${mp?.trades??0}</b></div></div>
-    <p class="mute">Both players started with $1,000 in virtual funds. ${d.dark?'Scores were hidden until the finish.':''}</p>
+    <p class="mute">Both players started with $1,000 in virtual funds. This free challenge has no entry fee, stakes, deposits or user funded prizes. ${d.dark?'Scores were hidden until the finish.':''}</p>
     <div class="crow"><a class="btn metal" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=${encodeURIComponent(txt)}&url=${encodeURIComponent(LINK())}" style="text-decoration:none;display:grid;place-items:center">Post on X</a><button class="btn" id="rsAgain">Set up rematch</button></div><button class="btn" data-x id="rsDone">Done</button>`;
   $('rsAgain').onclick=()=>{
     closeModal('mResult');openDuels();
     $('duDark').checked=!!d.dark;
     $('duDur').querySelector('[data-d="'+d.dur+'"]')?.click();
     $('duLink').replaceChildren();
-    $('duGo').focus();toast('Same duration and privacy. Create a fresh link to send to your opponent.')
+    $('duGo').focus();toast('Same duration and privacy. Create a fresh free challenge link to send to your opponent.')
   };openModal('mResult');if(d.winner===me)confetti()}
 // invite links: ?duel=ID
 async function openInvite(id){
   openModal('mInvite');$('ivBody').dataset.id=id;$('ivBody').innerHTML='<p class="mute">Loading…</p>';
   let j;try{const h={};const P=PV();if(store.accts[store.cur]?.type==='privy'&&P.getAccessToken){const t=store.cur?.startsWith('s:')?sessionStorage.getItem('sl_shadow_token'):await P.getAccessToken().catch(()=>null);if(t)h.authorization='Bearer '+t}
     const r=await fetch('/api/duel/'+encodeURIComponent(id),{headers:h});j=await r.json();if(!r.ok)throw Error(j.error)}
-  catch(e){$('ivBody').innerHTML=`<p>${esc(e.message||'This duel link is not valid.')}</p>`;return}
+  catch(e){$('ivBody').innerHTML=`<p>${esc(e.message||'This challenge link is not valid.')}</p>`;return}
   const d=j.duel,me=j.me,host=d.players[d.by],inIt=me&&d.players[me];
-  if(d.status==='cancelled'){$('ivBody').innerHTML='<p>This duel was cancelled.</p>';return}
-  if(d.status==='done'){if(!inIt){$('ivBody').textContent='This duel has ended.';return}closeModal('mInvite');return showResult(d,me)}
-  if(d.status==='live'){$('ivBody').innerHTML=inIt?`<p>Your duel is live.</p><button class="go" id="ivEnter">Enter duel</button>`:'<p>This duel already has two players.</p>';const b=$('ivEnter');if(b)b.onclick=()=>{closeModal('mInvite');enterDuel(id)};return}
-  if(me&&d.by===me){if(duWatchOwner!==store.cur)resetDuelWatch();waitingDuels.add(id);scheduleDuelWatch();$('ivBody').innerHTML=`<p>Waiting for a friend to accept your ${DURL[d.dur]} duel. Share this link:</p>`+linkBox(id,d.dur);return}
-  $('ivBody').innerHTML=`<p style="font-size:17px;margin:6px 0 4px"><b>${esc(host?.name||'A trader')}</b> challenges you to a <b>${DURL[d.dur]}</b> trading duel.</p>
-    <p class="mute" style="margin:0 0 16px">You each get $1,000 of paper money, separate from your main balance. Best return when the clock runs out wins.${d.dark?' <b>It\'s a dark duel:</b> neither of you sees the other\'s trades or score until the end.':''}</p>
-    <button class="go" id="ivAccept">Accept duel</button>`;
-  const lab=()=>{const b=$('ivAccept');if(b)b.textContent=store.accts[store.cur]?.type==='privy'?'Accept duel':'Log in and accept'};lab();setTimeout(lab,1500);setTimeout(lab,4000);
+  if(d.status==='cancelled'){$('ivBody').innerHTML='<p>This challenge was cancelled.</p>';return}
+  if(d.status==='done'){if(!inIt){$('ivBody').textContent='This challenge has ended.';return}closeModal('mInvite');return showResult(d,me)}
+  if(d.status==='live'){$('ivBody').innerHTML=inIt?`<p>Your challenge is live.</p><button class="go" id="ivEnter">Enter challenge</button>`:'<p>This challenge already has two players.</p>';const b=$('ivEnter');if(b)b.onclick=()=>{closeModal('mInvite');enterDuel(id)};return}
+  if(me&&d.by===me){if(duWatchOwner!==store.cur)resetDuelWatch();waitingDuels.add(id);scheduleDuelWatch();$('ivBody').innerHTML=`<p>Waiting for a friend to accept your free ${DURL[d.dur]} challenge. Share this link:</p>`+linkBox(id,d.dur);return}
+  $('ivBody').innerHTML=`<p style="font-size:17px;margin:6px 0 4px"><b>${esc(host?.name||'A trader')}</b> invites you to a free <b>${DURL[d.dur]}</b> trading challenge.</p>
+    <p class="mute" style="margin:0 0 16px">You each get $1,000 in virtual funds, separate from your main balance. Compare simulated results when the clock runs out. No entry fee, stakes or deposits.${d.dark?' <b>Private challenge:</b> neither of you sees the other\'s trades or score until the end.':''}</p>
+    <button class="go" id="ivAccept">Join challenge</button>`;
+  const lab=()=>{const b=$('ivAccept');if(b)b.textContent=store.accts[store.cur]?.type==='privy'?'Join challenge':'Log in'};lab();setTimeout(lab,1500);setTimeout(lab,4000);
   $('ivAccept').onclick=()=>{if(store.accts[store.cur]?.type==='privy')acceptDuel(id);else{setPending(id);closeModal('mInvite');const P=PV();if(P.login&&!P.missing){wantPrivy=true;P.authenticated?onPrivy():P.login()}else openModal('mLogin')}}}
-async function acceptDuel(id){try{const j=await apiMain(`duel/${id}/join`,{});closeModal('mInvite');toast('Duel on! The clock is running.');beep('win');enterDuel(id)}catch(e){toast(e.message)}}
+async function acceptDuel(id){try{const j=await apiMain(`duel/${id}/join`,{});closeModal('mInvite');toast('Challenge started. The clock is running.');beep('win');enterDuel(id)}catch(e){toast(e.message)}}
 const _dq=new URLSearchParams(location.search).get('duel');
 if(_dq){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>{if(heroOn())hideHero(false);openInvite(_dq.replace(/[^a-z0-9]/gi,''))},900)}
 
@@ -1479,7 +1624,7 @@ function fillPriv(){const a=mainAcct(),logged=a?.type==='privy',P=privOf(a);
   $('pvWho').innerHTML=!logged?'<div class="pvwho"><small>You are not logged in</small><b>Shadow by default</b><small>Log in and you get a codename automatically.</small></div>'
     :P.shadow?`<div class="pvwho"><small>Today you appear as</small><b id="pvAlias">${esc(myAlias||'…')}</b><small>A new codename every day at 00:00 ET. Nobody can link codenames to you or to each other.</small></div>`
     :`<div class="pvwho"><small>Shadow mode is off. Other players see</small><b>${esc(a.name)}</b></div>`;
-  $('pvExport').disabled=$('pvDelete').disabled=!logged;$('pvDelete').classList.remove('arm');$('pvDelete').textContent='Delete my account';$('pvDelNote').textContent='';
+  $('pvDataControls').hidden=!logged;$('pvExport').disabled=$('pvDelete').disabled=!logged;$('pvDelete').classList.remove('arm');$('pvDelete').textContent='Delete my account';$('pvDelNote').textContent='';
   scramble($('pvAlias'),700)}
 function openPriv(){fillPriv();openModal('mPrivacy')}
 async function setPriv(){if(needLogin())return;const P={shadow:$('pvShadow').checked,sealed:$('pvSealed').checked};
@@ -1517,28 +1662,31 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-veri
     <p style="margin:0 0 6px">While open, other players saw only this fingerprint:</p><div class="seal">${esc(h.seal)}</div>
     <p style="margin:12px 0 6px">Now revealed: ${sym} ${h.s>0?'long':'short'} ${lx(h.lev)} from ${fmtP(h.entry)}. Hashing the revealed details with the secret salt gives the same fingerprint, so the trade wasn't changed after it was sealed.</p>
     <div class="seal">${esc(sealText(h.m,h.s>0?'long':'short',h.lev,h.entry,h.t0,h.salt))}</div><div class="anchorbox" id="anchorBox" hidden></div>`;openModal('mProof');anchorBox($('anchorBox'),h.seal,h.t0,'This receipt')});
-const proofUrl=id=>location.origin+'/?proof='+id;
+const proofUrl=id=>location.origin+'/receipt/'+id;
 function proofBox(id,txt){const u=proofUrl(id);return `<div class="plink"><code>${esc(u)}</code><div class="row2"><button class="btn metal" data-copy="${esc(u)}">Copy link</button><a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=${encodeURIComponent(txt)}&url=${encodeURIComponent(u)}" style="text-decoration:none;display:grid;place-items:center">Post on X</a></div></div>`}
 $('cProof').onclick=async()=>{if(needLogin()||!cardData)return;const b=$('cProof');b.disabled=true;
   try{const j=await apiMain('proof',{kind:'trade',hid:cardData.id,named:$('cNamed').checked});cardData.proof=j.id;await drawCard();
-    $('cProofOut').innerHTML=proofBox(j.id,`Verified: ${pct(cardData.roi)} on ${cardData.sym} ${lx(cardData.lev)}${cardData.seal?', sealed until close':''}. Check the proof 👇`);toast('Proof created. The card now shows the proof link.')}
+    $('cProofOut').innerHTML=proofBox(j.id,`Paper trade proof on Starknet: ${pct(cardData.roi)} on ${cardData.sym} ${lx(cardData.lev)}. Check the receipt and hourly Starknet batch 👇`);toast('Proof created. The card now shows the receipt link.')}
   catch(e){toast(e.message)}finally{b.disabled=false}};
 $('stProof').onclick=async()=>{if(needLogin())return;const b=$('stProof');b.disabled=true;
   try{const j=await apiMain('proof',{kind:'day',named:$('stNamed').checked}),p=j.proof;
-    $('stProofOut').innerHTML=proofBox(j.id,`Verified result on Stark Liquid today: ${sgnUsd(p.pnl)} (${pct(p.roi)})${p.rank?`, rank #${p.rank} of ${p.players}`:''}. Check the proof 👇`)}
+    $('stProofOut').innerHTML=proofBox(j.id,`Starknet receipt proof for my Stark Liquid paper trading result: ${sgnUsd(p.pnl)} (${pct(p.roi)}). Check the receipt 👇`)}
   catch(e){toast(e.message)}finally{b.disabled=false}};
 async function openProof(id){openModal('mProof');$('prBody').innerHTML='<p class="mute">Checking the signature…</p>';
-  let j;try{const r=await fetch('/api/proof/'+encodeURIComponent(id));j=await r.json();if(!r.ok)throw Error(j.error)}catch(e){$('prBody').innerHTML=`<div class="pv-bad">✗ Not found</div><p>${esc(e.message||'This proof link is not valid.')}</p>`;return}
+  let j,receipt;try{const [r,rr]=await Promise.all([fetch('/api/proof/'+encodeURIComponent(id)),fetch('/api/receipt/'+encodeURIComponent(id))]);j=await r.json();receipt=rr.ok?await rr.json():null;if(!r.ok)throw Error(j.error)}catch(e){$('prBody').innerHTML=`<div class="pv-bad">✗ Not found</div><p>${esc(e.message||'This receipt link is not valid.')}</p>`;return}
   const p=j.proof,sym=esc(String(p.m||'').split(':').pop()),day=p.kind==='day';
   const seal=!day&&p.seal?await sealCheck({m:p.m,side:p.side,lev:p.lev,entry:p.entry,t:p.opened,salt:p.salt,seal:p.seal}):null;
   const g=day?[['PnL',sgnUsd(p.pnl)],['Return',pct(p.roi)],['Trades',p.trades],['Win rate',p.trades?Math.round(p.wins/p.trades*100)+'%':'—']]
     :[['Return',pct(p.roe)],['PnL',sgnUsd(p.pnl)],['Entry',fmtP(p.entry)],['Exit',fmtP(p.exit)]];
-  $('prBody').innerHTML=`<p class="mute" style="margin:0">Stark Liquid proof · ${esc(j.id)}</p>
+  const anchorStatus=receipt?.verified?`<span class="pv-ok">✓ Included in confirmed Starknet batch</span>`:receipt?.batch?`<span class="pv-bad">Batch found · awaiting on-chain confirmation</span>`:`<span class="pv-bad">Awaiting hourly receipt batch</span>`;
+  const tx=receipt?.transaction&&receipt.explorer?`<a href="${receipt.explorer}/tx/${esc(receipt.transaction)}" target="_blank" rel="noopener">View anchor transaction</a>`:'';
+  $('prBody').innerHTML=`<p class="mute" style="margin:0">Public trading receipt · ${esc(j.id)}</p>
     <div class="${j.verified?'pv-ok':'pv-bad'}">${j.verified?'✓ Verified':'✗ Not valid'}</div>
     <p style="margin:0;font-size:17px">${j.verified?'':'<b>The numbers in this proof were changed, so the signature no longer matches.</b> '}<b>${esc(p.who)}</b> ${day?(p.rank?`finished the day ranked <b>#${p.rank}</b> of ${p.players} players`:'traded')+` on ${esc(p.day)} (ET).`:`closed a <b>${lx(p.lev)} ${esc(p.side)}</b> on <b>${sym}</b>.`}</p>
     <div class="pvgrid">${g.map(([l,v])=>`<div><span>${l}</span><b class="num">${esc(String(v))}</b></div>`).join('')}</div>
     ${seal!=null?`<p style="margin:0 0 4px">${seal?'✓ <b>Sealed trade:</b> it was hidden while open, and its revealed details match the receipt.':'✗ The sealed receipt does not match.'}</p><div class="seal">${esc(p.seal)}</div>`:''}
-    <p class="mute" style="font-size:12px;margin:12px 0">Issued ${new Date(p.issued).toLocaleString()}. Signed by the Stark Liquid server; changing any number breaks the signature. Paper trading, no real money.</p>
+    <p class="mute" style="font-size:12px;margin:12px 0">Issued ${new Date(p.issued).toLocaleString()}. Paper trading, no real money.</p>
+    <div class="anchorbox"><b>Receipt hash</b><div class="seal">${esc(receipt?.receiptHash||'Unavailable')}</div><p>Network · ${esc(receipt?.network||'Pending')} · Batch · ${receipt?.batch??'Pending'}</p>${anchorStatus}<p>${tx}</p><small>A batch root commits to receipt hashes. It does not prove a trade was executed.</small></div>
     <div class="anchorbox" id="anchorBox" hidden></div><div class="anchorbox" id="anchorBox2" hidden></div>
     <button class="go" id="prGo" style="margin-top:14px">Trade on Stark Liquid</button>`;
   sha256hex(JSON.stringify(p)).then(hx=>anchorBox($('anchorBox'),'proof|'+hx,p.issued,'This proof'));
@@ -1568,18 +1716,19 @@ async function anchorBox(el,leaf,ts,what){if(!el)return;const info=await anchorI
   let d;try{const r=await fetch(`/api/anchor/proof?leaf=${encodeURIComponent(leaf)}&ts=${ts||Date.now()}`);d=await r.json();if(!r.ok)throw Error(d.error)}
   catch(e){el.innerHTML=`<span class="snk">${SNK} Starknet</span><p class="wait">Could not confirm batch inclusion for this record. Try again later.</p>`;return}
   if(!d.anchored){el.innerHTML=`<span class="snk">${SNK} Starknet</span><p class="wait">In the ${esc(batchLabel(d.batch))} batch with ${d.count-1} other receipt${d.count===2?'':'s'}. On-chain confirmation is pending.</p>`;return}
+  const receiptInfo={...info,explorer:d.explorer||info.explorer,network:d.network||info.network,contract:d.anchored.contract||info.contract};
   const local=await merkleRootFrom(leaf,d.path),pathOk=local===d.root&&('0x'+local.slice(0,62))===d.anchored.felt;
-  const live=await readAnchorLive(info,d.batch),liveOk=live!=null&&BigInt(live)===BigInt(d.anchored.felt);
+  const live=receiptInfo.network===info.network?await readAnchorLive(receiptInfo,d.batch):null,liveOk=live!=null&&BigInt(live)===BigInt(d.anchored.felt);
   const verdict=!pathOk?'Receipt path mismatch':live==null?'Receipt path matches. Live network check unavailable.':liveOk?'Verified inclusion on Starknet':'Network root mismatch';
   el.innerHTML=`<span class="snk">${SNK} Starknet</span>
     <p><b class="${!pathOk?'dn':live==null?'wait':liveOk?'ok':'dn'}">${verdict}</b></p>
     <p>Batch · ${esc(batchLabel(d.batch))} · ${d.count} records</p>
-    <small>${d.anchored.tx?'Transaction '+txLink(info,d.anchored.tx)+' · ':''}${info.explorer&&info.contract?`<a href="${info.explorer}/contract/${esc(info.contract)}" target="_blank" rel="noopener">contract</a> · `:''}your browser rebuilt the root from the ${d.path.length}-step Merkle proof.</small>`}
+    <small>${d.anchored.tx?'Transaction '+txLink(receiptInfo,d.anchored.tx)+' · ':''}${receiptInfo.explorer&&receiptInfo.contract?`<a href="${receiptInfo.explorer}/contract/${esc(receiptInfo.contract)}" target="_blank" rel="noopener">contract</a> · `:''}your browser rebuilt the root from the ${d.path.length}-step Merkle proof.</small>`}
 async function openAnchors(){openModal('mAnchors');$('anTbl').innerHTML='<p class="empty">Loading…</p>';
   const info=await anchorInfo();let j;try{const r=await fetch('/api/anchor/batches');j=await r.json();if(!r.ok||!Array.isArray(j.batches))throw Error()}catch(e){$('anTbl').innerHTML='<p class="empty">Could not load anchors.</p>';return}
   const total=j.batches.reduce((s3,b)=>s3+b.count,0);
   $('anHead').innerHTML=j.contract?`<span class="snk">${SNK} ${esc(j.network==='mainnet'?'Starknet mainnet':j.network==='sepolia'?'Starknet Sepolia testnet':'Starknet devnet')}</span> · contract ${info?.explorer?`<a href="${info.explorer}/contract/${esc(j.contract)}" target="_blank" rel="noopener">${esc(j.contract.slice(0,10)+'…'+j.contract.slice(-6))}</a>`:esc(j.contract)} · ${j.total} batch${j.total===1?'':'es'}`:'<span class="mute">No anchor contract configured.</span>';
-  $('anTbl').innerHTML=j.batches.length?`<table><tr><th style="text-align:left">Hour (UTC)</th><th>Receipts</th><th style="text-align:left">Root</th><th>Transaction</th></tr>${j.batches.map(b=>`<tr><td style="text-align:left">${esc(batchLabel(b.batch))}</td><td class="num">${b.count}</td><td style="text-align:left"><code>${esc(b.felt.slice(0,12))}…</code></td><td>${b.tx?txLink(info,b.tx):'—'}</td></tr>`).join('')}</table>`:'<p class="empty">No published batches yet.</p>'}
+  $('anTbl').innerHTML=j.batches.length?`<table><tr><th style="text-align:left">Hour (UTC)</th><th>Receipts</th><th style="text-align:left">Root</th><th>Transaction</th></tr>${j.batches.map(b=>`<tr><td style="text-align:left">${esc(batchLabel(b.batch))}</td><td class="num">${b.count}</td><td style="text-align:left"><code>${esc(b.felt.slice(0,12))}…</code></td><td>${b.tx?txLink({...info,explorer:b.explorer||info?.explorer},b.tx):'—'}</td></tr>`).join('')}</table>`:'<p class="empty">No published batches yet.</p>'}
 $('pvAnchors').onclick=()=>{closeModal('mPrivacy');openAnchors()};
 setTimeout(()=>anchorInfo().then(info=>{if(!info?.enabled)return;$('pvAnchors').hidden=false;const h=$('hStark');h.hidden=false;h.innerHTML=`${SNK} View receipt batches`;h.onclick=openAnchors}),4000);
 
@@ -1587,9 +1736,9 @@ setTimeout(()=>anchorInfo().then(info=>{if(!info?.enabled)return;$('pvAnchors').
 const TOUR=[
   {sel:'#shBtn',t:'Your leaderboard name',d:'When Shadow mode is on, the leaderboard shows a daily codename. Use the mask to change your privacy settings.'},
   {sel:'#mk',v:'markets',t:'Explore live markets',d:'Crypto, stocks and commodities with live Hyperliquid prices. Search, filter, or star your favourites.'},
-  {sel:'#tr',v:'trade',t:'Pick a side and size',d:'Long or short, collateral and up to 1000x leverage. Your liquidation price shows before you trade: at 1000x a 0.1% move against you wipes the position.'},
+  {sel:'#tr',v:'trade',t:'Pick a side and size',d:'Set a side, collateral and normal leverage up to 100x. An optional high risk paper challenge unlocks higher settings after a liquidation warning.'},
   {sel:'#tabs',v:'pos',t:'Sealed trades',d:'While a trade is open, others see only a receipt. When you close it, the details are revealed and anyone can verify them. Share any trade as a proof link.'},
-  {sel:'nav [data-go=tm]',msel:'#bnav [data-v=lb]',t:'Compete',d:'Balances reset to $10,000 at 00:00 ET. Climb the codenamed leaderboard or challenge friends to dark duels.'},
+  {sel:'nav [data-go=tm]',msel:'#bnav [data-v=lb]',t:'Compete',d:'Balances reset to $10,000 at 00:00 ET. Climb the codenamed leaderboard or join free private trading challenges.'},
 ];
 let tourI=0;
 function tourShow(i){tourI=i;const st=TOUR[i],mob=innerWidth<=760;if(mob&&st.v&&typeof setView==='function')setView(st.v);
@@ -1605,7 +1754,7 @@ function tourShow(i){tourI=i;const st=TOUR[i],mob=innerWidth<=760;if(mob&&st.v&&
     card.style.left=x+'px';card.style.top=y+'px';
     $('tNext').onclick=()=>i<TOUR.length-1?tourShow(i+1):tourEnd();const b=$('tBack');if(b)b.onclick=()=>tourShow(i-1);const sk=$('tSkip');if(sk)sk.onclick=tourEnd;$('tNext').focus()})}
 function tourStart(){qa('.modal.open').forEach(m=>m.classList.remove('open'));$('menu').classList.remove('open');$('tour').hidden=false;tourShow(0)}
-function tourEnd(){$('tour').hidden=true;try{localStorage.setItem('sl_tour','1')}catch(e){}if(innerWidth<=760&&typeof setView==='function')setView('chart')}
+function tourEnd(){$('tour').hidden=true;try{localStorage.setItem('sl_tour','1')}catch(e){}if(innerWidth<=760&&typeof setView==='function')setView(marketView())}
 addEventListener('resize',()=>{if(!$('tour').hidden)tourShow(tourI)});
 document.addEventListener('keydown',e=>{if($('tour').hidden)return;if(e.key==='Escape')tourEnd();else if(e.key==='ArrowRight')tourI<TOUR.length-1?tourShow(tourI+1):tourEnd();else if(e.key==='ArrowLeft'&&tourI)tourShow(tourI-1)});
 $('mTour').onclick=tourStart;
@@ -1625,19 +1774,30 @@ function updateQuote(el,label,m){
  const state=same?prev:{market:m.name,effect:null};
  state.value=m.px;quoteState.set(el,state);el.textContent=label;
  if(old==null||old===m.px||!el.animate||document.hidden||osMotion.matches||rootUI.matches('.still,.lite'))return;
- if(heroOn()!==!!el.closest('#hero')||traderSheet.open||$('identity')?.open)return;
+ if(heroOn()!==!!el.closest('#hero')||traderSheet.open)return;
  if(innerWidth<=760&&((el.id==='trPx'&&document.body.dataset.v!=='trade')||(el.id==='px'&&document.body.dataset.v!=='chart')))return;
  if(state.effect?.playState==='running')return;
  const up=m.px>old;
  state.effect=el.animate([{color:up?'#82ffd5':'#ff96ac',translate:up?'0 3px':'0 -3px',opacity:.78},{translate:'0 0',opacity:1}],{duration:245,easing:'cubic-bezier(.2,.75,.25,1)'});
 }
 function liqFx(){document.body.classList.remove('liq');void document.body.offsetWidth;document.body.classList.add('liq');setTimeout(()=>document.body.classList.remove('liq'),950)}
-function confetti(n=160){
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const c=$('fx'),g=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,C=['#ffe8b8','#ff8a6b','#ff8fb1','#e0458f','#8a4bdc','#3ddc97','#ffffff'];
-  const P=Array.from({length:n},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.6,vx:(Math.random()-.5)*14,vy:-Math.random()*16-8,r:Math.random()*6+3,c:C[Math.random()*C.length|0],a:Math.random()*6,va:(Math.random()-.5)*.3}));
-  const t0=performance.now();(function f(t){const k=(t-t0)/2400;g.clearRect(0,0,W,H);if(k>1)return;
-    P.forEach(p=>{p.vy+=.45;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;g.save();g.globalAlpha=1-k;g.translate(p.x,p.y);g.rotate(p.a);g.fillStyle=p.c;g.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);g.restore()});requestAnimationFrame(f)})(t0);
+function confetti(n=80){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!document.body.animate)return;
+  const old=$('tradeCelebration');if(old)old.remove();
+  const layer=document.createElement('div');layer.id='tradeCelebration';layer.setAttribute('aria-hidden','true');
+  const colors=['#c5baff','#9ee9ef','#ffb9d8','#f7d5a1','#73e6b7'];
+  document.body.append(layer);
+  const count=Math.min(n,innerWidth<=760?35:80);
+  for(let i=0;i<count;i++){
+    const piece=document.createElement('i');piece.style.background=colors[i%colors.length];
+    piece.style.left=(35+Math.random()*30)+'%';piece.style.top='58%';layer.append(piece);
+    const dx=(Math.random()-.5)*innerWidth*.9,dy=-(70+Math.random()*innerHeight*.45);
+    piece.animate([{transform:'translate(0,0) rotate(0)',opacity:1},
+      {transform:'translate('+dx*.6+'px,'+dy+'px) rotate(180deg)',opacity:1,offset:.45},
+      {transform:'translate('+dx+'px,'+(innerHeight*.45)+'px) rotate(420deg)',opacity:0}],
+      {duration:1500+Math.random()*650,easing:'ease-out'});
+  }
+  setTimeout(()=>layer.remove(),2300);
 }
 
 /* ---------- landing for logged-out visitors ---------- */
@@ -1668,7 +1828,7 @@ async function heroBoard(){
 $('hStart').onclick=$('hStart2').onclick=()=>A()?hideHero(true):openModal('mLogin');
 $('hLogin').onclick=$('hStart').onclick;
 $('hExplore').onclick=()=>{hideHero(true);if(innerWidth<=760)setView('markets')};
-$('hTick').onclick=e=>{const t=e.target.closest('[data-ticker]');if(t){hideHero(true);select(t.dataset.ticker);setView('chart')}};
+$('hTick').onclick=e=>{const t=e.target.closest('[data-ticker]');if(t){hideHero(true);select(t.dataset.ticker);setView(marketView())}};
 $('hTick').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}};
 window.addEventListener('privy:state',()=>{if(A()&&heroOn())hideHero(false)});
 setInterval(()=>{if(heroOn())heroPaint()},15000);
@@ -1719,9 +1879,9 @@ function openLab(tab){
 }
 document.querySelectorAll('[data-lab],[data-lab-tab]').forEach(b=>b.onclick=()=>openLab(b.dataset.lab||b.dataset.labTab));
 $('labSearch').oninput=labMarkets;
-$('labMap').onclick=e=>{const b=e.target.closest('[data-market]');if(!b||!M[b.dataset.market])return;closeModal('mLab');hideHero(true);select(b.dataset.market);setView('chart')};
+$('labMap').onclick=e=>{const b=e.target.closest('[data-market]');if(!b||!M[b.dataset.market])return;closeModal('mLab');hideHero(true);select(b.dataset.market);setView(marketView())};
 ['labCoin','labSide','labCol','labLev','labMove'].forEach(id=>$(id).oninput=labRisk);
-$('labToChart').onclick=()=>{const n=$('labCoin').value;if(!M[n])return;closeModal('mLab');hideHero(true);select(n);setView('chart')};
+$('labToChart').onclick=()=>{const n=$('labCoin').value;if(!M[n])return;closeModal('mLab');hideHero(true);select(n);setView(marketView())};
 $('labAllBatches').onclick=()=>{closeModal('mLab');openAnchors()};
 $('labVerify').onclick=async()=>{
  const id=$('labProofId').value.trim(),out=$('labProofResult');
@@ -1752,9 +1912,15 @@ new MutationObserver(alignLens).observe($('bnav'),{attributes:true,subtree:true,
 alignLens();
 $('orderFold').onclick=()=>{
  const full=document.body.classList.toggle('fullOrder');
- $('orderFold').textContent=full?'⌄  Compact order':'⌃  Expand order';
+ $('orderFold').innerHTML=full?'Give chart more room <span>↓</span>':'Expand order ticket <span>↑</span>';
+ $('orderFold').setAttribute('aria-label',full?'Collapse order ticket and give the chart more room':'Expand order ticket for more settings');
  $('orderFold').setAttribute('aria-expanded',full)
 };
+let chartSwipeStart=null;
+const tradeSwipeStart=e=>{if(innerWidth>760||document.body.dataset.v!=='trade'||e.touches?.length!==1)return;const t=e.touches[0];chartSwipeStart={x:t.clientX,y:t.clientY};};
+const tradeSwipeEnd=e=>{if(!chartSwipeStart||innerWidth>760||document.body.dataset.v!=='trade')return;const t=e.changedTouches?.[0],start=chartSwipeStart;chartSwipeStart=null;if(!t)return;const dx=t.clientX-start.x,dy=t.clientY-start.y;if(Math.abs(dx)>45||Math.abs(dy)<55)return;if(dy<0&&!document.body.classList.contains('fullOrder')){$('orderFold').click();$('tr').scrollTop=0}else if(dy>0&&document.body.classList.contains('fullOrder'))$('orderFold').click()};
+$('center').addEventListener('touchstart',tradeSwipeStart,{capture:true,passive:true});
+$('center').addEventListener('touchend',tradeSwipeEnd,{capture:true,passive:true});
 $('vibeLabel').hidden=!navigator.vibrate;
 $('vibe').checked=!!store.haptics;
 $('vibe').onchange=()=>{store.haptics=$('vibe').checked;save();if(store.haptics)navigator.vibrate?.(15)};
@@ -1839,7 +2005,7 @@ function skyRows(rows){
  });
  startSky()
 }
-sky.onclick=e=>{const n=e.target.closest('button')?.dataset.market;if(n&&M[n]){closeModal('mLab');hideHero(true);select(n);setView('chart')}};
+sky.onclick=e=>{const n=e.target.closest('button')?.dataset.market;if(n&&M[n]){closeModal('mLab');hideHero(true);select(n);setView(marketView())}};
 sky.onpointerdown=e=>{if(e.target===skyCanvas){dragX=e.clientX;sky.setPointerCapture(e.pointerId)}};
 sky.onpointermove=e=>{if(dragX!==null){skyAngle+=(e.clientX-dragX)*.009;dragX=e.clientX;drawSky()}};
 sky.onlostpointercapture=()=>dragX=null;
@@ -1868,12 +2034,13 @@ async function init(){
  marketReady=loadAll();hideHero(false);
  const action=new URLSearchParams(location.search).get('open');
  if(action==='login'&&!A())openModal('mLogin');
- if(action==='markets'&&innerWidth<=760)setView('markets');
+ if(innerWidth<=760)setView(action==='markets'?'markets':'trade');
  await marketReady;
  if(action==='social')openBoard();
  if(action==='duels')openDuels();
  if(action==='proof')openLab('proof');
  if(action==='risk')openLab('risk');
+ if(action==='learn')openModal('mLearn');
  if(action==='passport'){
   if(A())$('traderCardBtn').click();else openModal('mLogin')
  }

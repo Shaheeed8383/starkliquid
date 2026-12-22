@@ -21,10 +21,10 @@ You are helping me (Saba) continue building **Stark Liquid**. Read this whole fi
 
 ## Netlify environment variables (names only. Never share the values.)
 - `PRIVY_APP_ID`, `PRIVY_VERIFICATION_KEY`
-- `STARK_NETWORK=sepolia` (remove it to use mainnet, which is the default)
+- `STARK_NETWORK=sepolia` (safe default; set explicitly to `mainnet` for a reviewed mainnet cutover)
 - `STARK_ACCOUNT_ADDRESS`: my Starknet wallet, which sends the anchor transactions
 - `STARK_PRIVATE_KEY`: secret, which I entered myself. **Never ask me to paste it into chat.**
-- Optional: `STARK_RPC`, `STARK_PUBLIC_RPC`, `STARK_ANCHOR_CONTRACT`
+- Optional: `STARK_RPC`, `STARK_PUBLIC_RPC`, `STARK_ANCHOR_CONTRACT`. Mainnet anchoring now requires an already deployed contract; see `docs/starknet-mainnet-anchor.md`.
 
 ## Features (all live)
 - **Trading:**
@@ -80,5 +80,5 @@ You are helping me (Saba) continue building **Stark Liquid**. Read this whole fi
 - Explain things simply. I'm not a full-time developer.
 
 ## Ideas still open
-- Switch anchoring to Starknet **mainnet**: use a mainnet wallet with STRK and remove `STARK_NETWORK`.
+- Switch anchoring to Starknet **mainnet** only after reviewing `docs/starknet-mainnet-anchor.md`, setting the mainnet contract and RPC environment, and approving the gas budget.
 - Grow reach in the Starknet ecosystem, for example by posting the Voyager links and the "Anchored on Starknet" proof pages on X and tagging Starknet accounts.
