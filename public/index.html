@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Stark Liquid · Private paper trading"><meta name="twitter:description" content="Free paper trading on live markets, with private daily aliases and receipt proofs."><meta name="twitter:image" content="https://starkliquid.starkliquid.workers.dev/og-shadow.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/home-v3.css?v=47ff19de13">
+<link rel="stylesheet" href="/assets/home-v3.css?v=9c887d69ac">
 </head>
 <body>
 <div class="shell">
@@ -31,6 +31,7 @@
     <h1 id="heroTitle">Enter the shadow.<br><em>Leave with a lesson.</em></h1>
     <p class="heroLead">Free paper trading on 370+ live markets. Private by default, with proof on Starknet.</p>
     <div class="heroActions"><a class="button buttonPrimary" href="/terminal">Enter the terminal <span aria-hidden="true">→</span></a><a class="button buttonOutline" data-demo href="/terminal?open=markets&amp;symbol=ETH-USD">Try a demo trade</a></div>
+    <div class="liveStrip"></div>
   </div>
   <div class="heroArt">
     <div class="archFrame"><img src="/assets/shadow-mask.webp" width="1536" height="1024" alt="A dark hooded mask framed by a soft violet light" fetchpriority="high"></div>
@@ -43,7 +44,7 @@
   </div>
 </section>
 
-<section class="stats" id="platformStats" aria-label="Stark Liquid platform numbers" hidden>
+<section class="stats" id="platformStats" aria-label="Stark Liquid platform numbers">
   <div class="stat"><strong>370+</strong><span>Markets</span></div>
   <div class="stat"><strong>0</strong><span>Emails needed</span></div>
   <div class="stat"><strong data-stat="receiptsAnchored">—</strong><span>Receipts anchored</span></div>
@@ -89,7 +90,7 @@ fetch('/api/public/stats',{headers:{accept:'application/json'}}).then(response=>
   document.querySelector('[data-stat="receiptsAnchored"]').textContent=Number(data.receiptsAnchored).toLocaleString();
   document.querySelector('#platformStats').hidden=false;
 }).catch(()=>{document.querySelector('#platformStats').hidden=true});
-import('/assets/home-fx.js?v=36e739b38c').catch(()=>{});
+import('/assets/home-fx.js?v=3afb45ab4b').catch(()=>{});
 </script>
 </body>
 </html>

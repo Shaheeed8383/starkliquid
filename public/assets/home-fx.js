@@ -52,12 +52,8 @@ function paintMood() {
 }
 function paintStrip() {
   let strip = $('.liveStrip');
-  if (!strip) {
-    strip = document.createElement('div');
-    strip.className = 'liveStrip';
-    strip.setAttribute('aria-label', 'Live 24 hour price change');
-    $('.heroCopy').append(strip);
-  }
+  if (!strip) return;
+  strip.setAttribute('role', 'group'); strip.setAttribute('aria-label', 'Live 24 hour price change'); strip.classList.add('on');
   strip.replaceChildren(...market.rows.slice(0, 4).map(r => {
     const s = document.createElement('span'), b = document.createElement('b');
     s.textContent = r.coin + ' ';
