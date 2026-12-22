@@ -668,3 +668,72 @@ to{opacity:1;transform:none}
 }
 @media(min-width:761px){:is(html,#sl) #center .lv{height:26px}
 }
+/* Say or type a trade */
+:is(html,#sl) #center #tools #cmdOpen{display:inline-flex;align-items:center;gap:9px;margin-left:auto;height:32px;padding:0 6px 0 11px;border:1px solid #cdbdf233;border-radius:99px;background:linear-gradient(90deg,#8f6bff1c,#cdbdf20a);color:var(--ink);font-size:12.5px;white-space:nowrap;transition:border-color .2s,box-shadow .2s}
+:is(html,#sl) #center #tools #cmdOpen:hover{border-color:#cdbdf280;box-shadow:0 0 22px -6px #a585ffb0}
+:is(html,#sl) #cmdOpen svg,:is(html,#sl) #cmdMic svg{width:16px;height:16px;flex:none;color:#cdbdf2}
+:is(html,#sl) #cmdOpen kbd{padding:2px 7px;border-radius:99px;background:#ffffff0f;color:var(--mute);font:10px "JetBrains Mono",monospace}
+:is(html,#sl) #mCmd{align-items:flex-start;padding-top:min(13vh,120px)}
+:is(html,#sl) #mCmd .cmdSheet{width:min(560px,100%);text-align:center;overflow-x:hidden}
+:is(html,#sl) #mCmd .cmdSheet h2{margin:0;padding:0 48px}
+:is(html,#sl) #cmdFace{display:grid;place-items:center;height:136px;margin:4px 0 12px;position:relative}
+:is(html,#sl) #cmdFace::before,:is(html,#sl) #cmdFace::after{content:"";position:absolute;width:118px;height:118px;border-radius:50%;border:1px solid #cdbdf230;opacity:0}
+:is(html,#sl) #cmdFace .maskId{filter:drop-shadow(0 0 26px #8f6bff66);transition:transform .3s}
+:is(html,#sl) #mCmd.listening #cmdFace .eye{animation:cmdEye 1.5s ease-in-out infinite}
+:is(html,#sl) #mCmd.listening #cmdFace::before{animation:cmdRing 1.9s ease-out infinite}
+:is(html,#sl) #mCmd.listening #cmdFace::after{animation:cmdRing 1.9s .95s ease-out infinite}
+:is(html,#sl) #mCmd.heard #cmdFace .maskId{animation:cmdHeard .34s ease-out}
+@keyframes cmdEye{0%,100%{filter:brightness(1) drop-shadow(0 0 1px currentColor)}
+50%{filter:brightness(1.9) drop-shadow(0 0 7px #fff)}
+}
+@keyframes cmdRing{0%{opacity:.9;transform:scale(.8)}
+100%{opacity:0;transform:scale(1.75)}
+}
+@keyframes cmdHeard{35%{transform:scale(1.07);filter:drop-shadow(0 0 44px #b79aff)}
+}
+:is(html,#sl) #cmdForm{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 20px;border:1px solid #cdbdf23d;border-radius:99px;background:#07060a}
+:is(html,#sl) #cmdForm:focus-within{border-color:#cdbdf299;box-shadow:0 0 0 4px #cdbdf21a}
+:is(html,#sl) #mCmd .sheet #cmdText.cmdIn,:is(html,#sl) #mCmd .sheet #cmdForm input#cmdText{flex:1;min-width:0;height:44px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink);font:400 17px Inter,sans-serif}
+:is(html,#sl) #cmdMic{flex:none;display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:linear-gradient(145deg,#cdbdf2,#8f6fe0);cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .15s,box-shadow .2s}
+:is(html,#sl) #cmdMic[hidden]{display:none}
+:is(html,#sl) #cmdMic svg{width:21px;height:21px;color:#120d1e}
+:is(html,#sl) #cmdMic:hover{box-shadow:0 0 26px -4px #a585ff}
+:is(html,#sl) #cmdMic[aria-pressed=true]{transform:scale(1.08);background:linear-gradient(145deg,#fff,#cdbdf2);box-shadow:0 0 34px #a585ff}
+:is(html,#sl) #mCmd .sheet #cmdSay{min-height:22px;margin:14px 0 0;color:#b4aec0;font-size:14px}
+:is(html,#sl) #mCmd .sheet #cmdSay.bad{color:#f5b9a3}
+:is(html,#sl) #cmdTips{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:14px}
+:is(html,#sl) #cmdTips[hidden]{display:none}
+:is(html,#sl) #cmdTips button{padding:8px 13px;border:1px solid var(--line);border-radius:99px;background:#ece8f208;color:#b4aec0;font:12px "JetBrains Mono",monospace;cursor:pointer}
+:is(html,#sl) #cmdTips button:hover{border-color:#cdbdf266;color:var(--ink)}
+:is(html,#sl) #cmdCard{margin-top:14px;padding:18px 20px;border:1px solid #cdbdf238;border-radius:18px;background:linear-gradient(180deg,#ece8f20d,#ece8f204);text-align:left;animation:sheetIn .3s cubic-bezier(.2,.85,.25,1)}
+:is(html,#sl) #cmdCard[hidden]{display:none}
+:is(html,#sl) #cmdCard.long{border-color:#7fd8b066;box-shadow:0 0 50px -26px #7fd8b0}
+:is(html,#sl) #cmdCard.short{border-color:#f08a8a66;box-shadow:0 0 50px -26px #f08a8a}
+:is(html,#sl) #cmdCard .cmdHead{display:flex;align-items:baseline;gap:12px;margin-bottom:9px;font:300 31px/1.1 "Cormorant Garamond",Georgia,serif;color:var(--ink)}
+:is(html,#sl) #cmdCard .cmdHead em{font:500 14px "JetBrains Mono",monospace;color:#cdbdf2}
+:is(html,#sl) #cmdCard.long .cmdHead{color:#7fd8b0}
+:is(html,#sl) #cmdCard.short .cmdHead{color:#f08a8a}
+:is(html,#sl) #cmdCard .cmdRow{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid #ece8f20d;font-size:13.5px;color:#958ea3}
+:is(html,#sl) #cmdCard .cmdRow b{color:var(--ink);font-weight:500;text-align:right}
+:is(html,#sl) #cmdCard .cmdRow i{margin-left:6px;color:#8e879c;font:normal 11px Inter,sans-serif}
+:is(html,#sl) #cmdCard p{margin:0 0 4px;color:#b4aec0;font-size:14px}
+:is(html,#sl) #cmdCard .cmdNote{margin-top:10px;font-size:12.5px;color:#e8c987}
+:is(html,#sl) #cmdCard .cmdBtns{display:flex;gap:9px;margin-top:16px}
+:is(html,#sl) #mCmd .sheet #cmdCard .cmdBtns .go{flex:1;width:auto;margin:0}
+:is(html,#sl) #mCmd .sheet #cmdCard .cmdBtns .btn{flex:none;min-width:96px;min-height:48px}
+:is(html,#sl) #mCmd .cmdFoot{margin:18px 0 0;color:#8e879c;font-size:11.5px}
+:is(html,#sl) #cmdOff{margin-left:6px;padding:0;border:0;background:none;color:#cdbdf2;font:inherit;text-decoration:underline;cursor:pointer}
+@media(max-width:1180px){:is(html,#sl) #cmdOpen kbd{display:none}
+}
+@media(max-width:767px){:is(html,#sl) #center #tools #cmdOpen{width:36px;padding:0;justify-content:center}
+:is(html,#sl) #cmdOpen span{display:none}
+:is(html,#sl) #mCmd{align-items:flex-end;padding:0}
+:is(html,#sl) #mCmd .cmdSheet{border-radius:24px 24px 0 0;padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+:is(html,#sl) #cmdFace{height:122px}
+:is(html,#sl) #cmdMic{width:58px;height:58px}
+:is(html,#sl) #cmdMic svg{width:25px;height:25px}
+}
+@media(prefers-reduced-motion:reduce){:is(html,#sl) #mCmd :is(#cmdFace,#cmdFace *),:is(html,#sl) #mCmd #cmdFace::before,:is(html,#sl) #mCmd #cmdFace::after{animation:none!important}
+:is(html,#sl) #mCmd.listening #cmdFace::before{opacity:1}
+}
+:is(html,#sl) #mCmd.listening #cmdTips{visibility:hidden}

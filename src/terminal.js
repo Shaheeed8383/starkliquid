@@ -2035,7 +2035,7 @@ async function startTerminal(){
  setTimeout(checkLiveDuel,1500)
 }
 async function init(){
- holoCard();
+ holoCard();commandInit();
  paintAcct();refreshAll();
  marketReady=loadAll();hideHero(false);
  const query=new URLSearchParams(location.search),action=query.get('open'),wanted=query.get('symbol');

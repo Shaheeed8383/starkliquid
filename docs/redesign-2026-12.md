@@ -36,3 +36,12 @@ Real Hyperliquid data with this build, Safari/iOS, closing a trade, History and 
 - Pop-up styles live at the end of `public/assets/pro-desk.css`.
 - Order book steps follow each coin's price. Hyperliquid groups the levels (`nSigFigs`, `mantissa`), so every step returns a full book.
 - The sealed-trade moment runs when a full, sealed trade closes. A trade's fingerprint is made when it opens; the browser checks the revealed details against it first and shows nothing if they do not match. Liquidations and partial closes do not play it.
+
+## Say or type a trade (22 December 2026)
+
+- A "Say or type a trade" button sits above the chart (Ctrl/⌘ + K). The code is in `src/command.js`, which the build adds to `terminal.js`.
+- It understands orders ("long eth 20x 100"), limits, take profit and stop loss, closing all or part of a trade, switching market and opening pages.
+- It only fills in the normal order panel. Nothing is placed, closed or changed until the trader presses the confirm button. If the order changes after the card appears, it is refused.
+- Leverage above 100× is refused with a message unless the Degen challenge is already on.
+- Voice uses the browser's own speech recognition, is off until the trader agrees to a short notice, and can be turned off again. Some browsers send audio to their own servers. Stark Liquid never receives or stores it. Where voice is missing, typing still works.
+- Tests: `scripts/command.test.mjs`. Voice was tested with a simulated microphone only, not with a real one.
