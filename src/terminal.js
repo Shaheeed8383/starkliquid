@@ -585,7 +585,7 @@ if(LC){
     $(id).onclick=()=>{store[id]=$(id).getAttribute('aria-pressed')!=='true';toggle(store[id]);save()}
   }
   glowMount();zoneMount();
-  $('fit').onclick=()=>{cs.priceScale().applyOptions({autoScale:true});chart.timeScale().fitContent();requestAnimationFrame(zoneSpace)};
+  $('fit').onclick=()=>{cs.priceScale().applyOptions({autoScale:true});chart.timeScale().fitContent()};
   const marks=new Map();let drawn=[],drawing=false;
   function arm(on){drawing=on;$('level').textContent=on?'Tap the chart':'Mark a price';$('level').setAttribute('aria-pressed',String(on))}
   function paintLevels(){drawn.forEach(l=>cs.removePriceLine(l));drawn=(marks.get(cur)||[]).map(price=>cs.createPriceLine({price,color:'#caa1ff',lineWidth:1,lineStyle:2,axisLabelVisible:true}));$('undoLevel').hidden=!drawn.length}
@@ -712,7 +712,7 @@ function setAll(){
   emaArr=[];candles.forEach((c,i)=>emaArr.push(i?c.c*K+emaArr[i-1]*(1-K):c.c));
   sma.setData(candles.slice(49).map((_,i)=>avg50(i+49)));cs.setData(candles.map(bar));vs.setData(candles.map(vbar));
   es.setData(candles.map((c,i)=>({time:T(c),value:emaArr[i]})).slice(20));
-  chart.timeScale().scrollToRealTime();if(candles.length)requestAnimationFrame(zoneSpace);lineKey='-';syncLines();legend(null);glowPrice();
+  chart.timeScale().scrollToRealTime();lineKey='-';syncLines();legend(null);glowPrice();
 }
 function updLast(){
   if(!cs||!candles.length)return;const i=candles.length-1,c=candles[i];

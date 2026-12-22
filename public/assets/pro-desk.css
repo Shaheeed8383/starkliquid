@@ -943,8 +943,6 @@ to{opacity:1;transform:none}
 :is(html,#sl) #zoneSay b{display:block;margin-bottom:1px;color:rgb(var(--z));font:500 24px/1.1 "JetBrains Mono",Consolas,monospace;letter-spacing:-.03em}
 :is(html,#sl) #zoneNote{display:block;min-height:32px;color:var(--mute);font:11.5px/1.4 Inter,Arial,sans-serif}
 :is(html,#sl) #zoneCard.wait .zoneBody{opacity:.65}
-:is(html,#sl) body #center #tools .indicatorsMenu #zoneToggle::after{content:"";flex:none;width:32px;height:18px;border-radius:99px;background:radial-gradient(circle at 9px 50%,#8e879c 0 6px,transparent 6.6px),#ffffff14}
-:is(html,#sl) body #center #tools .indicatorsMenu #zoneToggle[aria-pressed=true]::after{background:radial-gradient(circle at 23px 50%,#120d1e 0 6px,transparent 6.6px),#cdbdf2}
 :is(html,#sl) #center #tools #soundBtn:not([hidden]){display:grid;place-items:center;flex:none;width:34px;padding:0}
 :is(html,#sl) #soundBtn svg{width:18px;height:18px}
 :is(html,#sl) #center #tools #soundBtn[aria-pressed=true]{color:#cdbdf2}
