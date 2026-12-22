@@ -504,12 +504,11 @@
 }
 :is(html,#sl).still #danger.beat::before{animation:none}
 :is(html,#sl).still .motionFrame.holo{transform:none;transition:none}
-:is(html,#sl).arriving::after{content:"";position:fixed;inset:0;z-index:99999;pointer-events:none;background:#050408;animation:arrive .85s .12s cubic-bezier(.5,0,.2,1) both;-webkit-mask-image:radial-gradient(circle at 50% 46%,#0000 calc(var(--iris) - 14%),#000 var(--iris));mask-image:radial-gradient(circle at 50% 46%,#0000 calc(var(--iris) - 14%),#000 var(--iris))}
-@property --iris{syntax:"<percentage>";inherits:false;initial-value:0%}
-@keyframes arrive{from{--iris:0%}
-99%{visibility:visible}
-to{--iris:125%;visibility:hidden}
-}
+:is(html,#sl).arriving::before,:is(html,#sl).arriving::after{content:"";position:fixed;inset:0;z-index:99999;pointer-events:none}
+:is(html,#sl).arriving::before{background:#050408;will-change:opacity;animation:arriveNight .55s .05s ease-out both}
+:is(html,#sl).arriving::after{background:radial-gradient(circle at 50% 50%,#05040800 0,#05040830 9%,#050408 24%);will-change:transform,opacity;animation:arriveIris 1.1s .05s cubic-bezier(.45,0,.25,1) both}
+@keyframes arriveNight{99%{visibility:visible}to{opacity:0;visibility:hidden}}
+@keyframes arriveIris{from{transform:scale(1)}60%{opacity:1}99%{visibility:visible}to{transform:scale(7);opacity:0;visibility:hidden}}
 
 /* Pop-ups, order book heat and the sealed-trade moment */
 /* Pop-ups: one dark glass look, matching the home page and the desk */

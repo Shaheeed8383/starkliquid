@@ -148,3 +148,10 @@ test('Sound is off until the visitor turns it on, on both pages',async()=>{
  assert.match(home,/id="soundBtn"/);assert.match(readFileSync('public/terminal.html','utf8'),/id="soundBtn"/)
  assert.doesNotMatch(readFileSync('src/terminal.js','utf8'),/store\.snd/)
 })
+
+test('The step into the terminal only moves, scales and fades, and opens the page when it ends',()=>{
+ const src=readFileSync('public/assets/home-fx.js','utf8'),part=src.slice(src.indexOf('function enter(href)'),src.indexOf('function enterLinks'))
+ assert.match(part,/\.finished;\s*\}\)\.then\(\(\) => \{ if \(entering === box\) location\.assign\(href\) \}\)/)
+ assert.doesNotMatch(part,/requestAnimationFrame/)
+ assert.doesNotMatch(readFileSync('public/assets/pro-desk.css','utf8'),/--iris/)
+})

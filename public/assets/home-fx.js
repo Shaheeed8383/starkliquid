@@ -134,6 +134,13 @@ void main(){
  o=vec4(rgb,clamp(c.a+ba*(1.-c.a),0.,1.));
 }`;
 function loadImage(src) { const i = new Image(); i.src = src; return i.decode().then(() => i) }
+// Pictures are decoded away from the page's own work, so nothing else stutters while the mask loads.
+async function texture(src, pre) {
+  try { const r = await fetch(src, { cache: 'force-cache' }); if (r.ok) return [await createImageBitmap(await r.blob(), { premultiplyAlpha: pre ? 'premultiply' : 'none' }), true] } catch { }
+  return [await loadImage(src), false];
+}
+const nextFrame = () => new Promise(r => requestAnimationFrame(r));
+const smooth = t => t * t * t * (t * (t * 6 - 15) + 10);
 async function livingMask() {
   const frame = $('.archFrame'), img = frame?.querySelector('img');
   if (!img) return;
@@ -141,38 +148,43 @@ async function livingMask() {
   cv.className = 'maskLive'; cv.setAttribute('aria-hidden', 'true');
   const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
   if (!gl) return;
-  const [fig, aux] = await Promise.all([loadImage(img.currentSrc || img.src), loadImage('/assets/shadow-depth.webp')]);
-  const prog = gl.createProgram();
+  const [fig, aux] = await Promise.all([texture(img.currentSrc || img.src, true), texture('/assets/shadow-depth.webp', false)]);
+  const prog = gl.createProgram(), parallel = gl.getExtension('KHR_parallel_shader_compile');
   for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
     const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return;
     gl.attachShader(prog, s);
   }
   gl.linkProgram(prog);
+  // Asking too early would freeze the page until the graphics driver is done.
+  if (parallel) for (let i = 0; i < 240 && !gl.getProgramParameter(prog, parallel.COMPLETION_STATUS_KHR); i++) await nextFrame();
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
   gl.useProgram(prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const at = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
   const u = n => gl.getUniformLocation(prog, n);
-  [[fig, 'fig', true], [aux, 'aux', false]].forEach(([image, name, pre], i) => {
+  for (const [i, [[image, ready], name, pre]] of [[fig, 'fig', true], [aux, 'aux', false]].entries()) {
+    await nextFrame();
     gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pre);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pre && !ready);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.uniform1i(u(name), i);
-  });
+    gl.uniform1i(u(name), i); image.close?.();
+  }
   const U = { box: u('box'), tilt: u('tilt'), energy: u('energy'), time: u('time'), dread: u('dread'), flash: u('flash'), blink: u('blink'), look: u('look') };
+  let sharp = light ? 1.5 : 2, resized = true;
+  new ResizeObserver(() => { resized = true }).observe(frame);
   const fit = () => {
-    const r = Math.min(devicePixelRatio || 1, light ? 1.5 : 2), w = Math.round(frame.clientWidth * r), h = Math.round(frame.clientHeight * r);
+    if (!resized) return; resized = false;
+    const r = Math.min(devicePixelRatio || 1, sharp), w = Math.round(frame.clientWidth * r), h = Math.round(frame.clientHeight * r);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h) }
     gl.uniform2f(U.box, w, h);
   };
   const aim = { x: 0, y: 0, on: false }, now = { x: 0, y: 0 };
-  let glow = 0, dread = 0, nextBlink = 3.5;
+  let glow = 0, dread = 0, nextBlink = 0, born = 0, frames = 0, spent = 0;
   addEventListener('pointermove', e => {
     const b = frame.getBoundingClientRect();
     aim.x = clamp((e.clientX - b.left - b.width / 2) / (innerWidth * .5), -1, 1);
@@ -182,22 +194,31 @@ async function livingMask() {
   document.addEventListener('pointerleave', () => { aim.on = false });
   // On phones it looks where you touched, then drifts back.
   let rest = 0; addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; const b = frame.getBoundingClientRect(); aim.x = clamp((e.clientX - b.left - b.width / 2) / (innerWidth * .5), -1, 1); aim.y = clamp((e.clientY - b.top - b.height * .42) / (innerHeight * .6), -1, 1); aim.on = true; clearTimeout(rest); rest = setTimeout(() => { aim.on = false }, 2600) }, { passive: true });
-  cv.addEventListener('webglcontextlost', () => { frame.classList.remove('isLive'); cv.remove() });
+  cv.addEventListener('webglcontextlost', () => { frame.classList.remove('isLive', 'isWaking', 'isAwake'); cv.remove() });
   loops.push({
     el: frame, draw(t, dt) {
       fit();
+      // It starts exactly where the still picture is, then eases into moving over two seconds.
+      if (!born) { born = t; nextBlink = t + 4.5 }
+      const age = t - born, wake = smooth(clamp(age / 2, 0, 1)), dawn = Math.sin(clamp((age - .35) / 1.7, 0, 1) * Math.PI) ** 2;
+      // If this device can't keep up, draw fewer pixels rather than fewer frames.
+      if (age > 1 && frames < 45 && dt < .09) { spent += dt; if (++frames === 45 && spent / 45 > .021 && sharp > 1) { sharp = sharp > 1.5 ? 1.25 : 1; resized = true; frames = 0; spent = 0; streamsSlow = true } }
       // With no pointer, as on phones, the figure drifts slowly by itself.
       const tx = aim.on ? aim.x : Math.sin(t * .42) * .62, ty = aim.on ? aim.y : Math.sin(t * .31 + 1) * .35, k = 1 - Math.exp(-dt * 3.2);
       now.x += (tx - now.x) * k; now.y += (ty - now.y) * k;
       glow += (market.energy - glow) * (1 - Math.exp(-dt * (market.energy > glow ? 9 : 1.1)));
       market.energy *= Math.exp(-dt * .7);
-      gl.uniform2f(U.tilt, now.x, now.y); gl.uniform1f(U.energy, glow); gl.uniform1f(U.time, t);
+      gl.uniform2f(U.tilt, now.x * wake, now.y * wake); gl.uniform1f(U.energy, glow + dawn * .3); gl.uniform1f(U.time, t);
       dread += (market.dread - dread) * (1 - Math.exp(-dt * 2.6)); market.flash *= Math.exp(-dt * 3.4); if (market.flash < .004) market.flash = 0;
-      if (t > nextBlink + .26) nextBlink = t + 4 + Math.random() * 5;
-      const lid = t > nextBlink ? Math.sin(clamp((t - nextBlink) / .26, 0, 1) * Math.PI) : 0;
+      if (t > nextBlink + .38) nextBlink = t + 4 + Math.random() * 5;
+      const lid = t > nextBlink ? Math.sin(clamp((t - nextBlink) / .38, 0, 1) * Math.PI) ** 2 : 0;
       gl.uniform1f(U.dread, dread < .02 ? 0 : dread); gl.uniform1f(U.flash, market.flash); gl.uniform1f(U.blink, lid); gl.uniform2f(U.look, .503 + now.x * .13, .47 + now.y * .13);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (!cv.isConnected) { frame.append(cv); frame.classList.add('isLive') }
+      if (!cv.isConnected) {
+        frame.append(cv); frame.classList.add('isWaking');
+        // Two frames are already drawn before the fade begins; the still picture leaves once it is covered.
+        requestAnimationFrame(() => requestAnimationFrame(() => { frame.classList.add('isLive'); setTimeout(() => frame.classList.add('isAwake'), 1250) }));
+      }
     }
   });
 }
@@ -253,77 +274,97 @@ function streams() {
 
 /* ---------- one shared loop; it stops when the hero is off screen or the tab is hidden ---------- */
 const loops = [];
+let streamsSlow = false;
 let last = 0, running = false;
 function step(ms) {
-  if (document.hidden) { running = false; return }
+  if (document.hidden || entering) { running = false; return }
   const dt = Math.min(.1, (ms - last) / 1000 || .016); last = ms;
   let any = false;
   for (const l of loops) {
     if (!l.seen) continue;
     any = true; l.wait = (l.wait || 0) + dt;
-    if (l.slow && l.wait < .03) continue;
+    if ((l.slow || (streamsSlow && l.el.className === 'streams')) && l.wait < .03) continue;
     l.draw(ms / 1000, l.wait); l.wait = 0;
   }
   running = any;
   if (any) requestAnimationFrame(step);
 }
 function start() {
-  const wake = () => { if (!running && !document.hidden) { running = true; last = performance.now(); requestAnimationFrame(step) } };
+  const wake = () => { if (!running && !document.hidden && !entering) { running = true; last = performance.now(); requestAnimationFrame(step) } };
+  resume = wake;
   const io = new IntersectionObserver(es => { for (const e of es) { const l = loops.find(x => x.el === e.target); if (l) l.seen = e.isIntersecting } wake() });
   for (const l of loops) io.observe(l.el);
   document.addEventListener('visibilitychange', () => { if (document.hidden) socket?.close(); else { market.mids = []; socketRetry = 0; watchBtc(); wake() } });
 }
 
-/* ---------- enter the shadow ---------- */
-let entering = null;
-function leave() { entering?.remove(); entering = null; $('.heroArt').style.opacity = '' }
-async function enter(href) {
-  const cv = document.createElement('canvas'), r = Math.min(devicePixelRatio || 1, 1.5), W = innerWidth, H = innerHeight;
-  cv.className = 'enterShadow'; cv.width = Math.round(W * r); cv.height = Math.round(H * r); cv.setAttribute('aria-hidden', 'true');
-  const g = cv.getContext('2d'), img = $('.archFrame img');
-  g.scale(r, r); entering = cv;
-  // Start from the figure where it stands, or from the centre when it is scrolled away.
-  const b = $('.archFrame').getBoundingClientRect(), seen = b.bottom > H * .2 && b.top < H * .8;
-  const s0 = seen ? b.height / FIG.h : H * .55 / FIG.h, x0 = seen ? b.left + b.width / 2 + (FIG.cx - FIG.w / 2) * s0 : W / 2, y0 = seen ? b.top + FIG.cy * s0 : H * .5;
-  const DUR = 950, T0 = performance.now(), rays = Array.from({ length: light ? 36 : 70 }, (_, i) => [i * 2.399963, .1 + (i * .618 % 1) * .9, .5 + (i * .37 % 1)]);
-  let gone = false;
-  document.body.append(cv);
-  try { sessionStorage.setItem('sl_enter', String(Date.now())) } catch { }
-  function frame(now) {
-    if (entering !== cv) return;
-    const t = clamp((now - T0) / DUR, 0, 1), z = t * t * (1.6 * t - .1 + (1 - t) * .5), s = s0 * Math.exp(z * 3.6), m = 1 - (1 - clamp(t * 1.5, 0, 1)) ** 3;
-    const cx = x0 + (W / 2 - x0) * m, cy = y0 + (H / 2 - y0) * m;
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-    g.fillStyle = `rgba(5,4,8,${clamp(t * 3.2, 0, 1)})`; g.clearRect(0, 0, W, H); g.fillRect(0, 0, W, H);
-    g.globalAlpha = clamp(1.7 - t * 1.6, 0, 1);
-    if (img?.complete) g.drawImage(img, cx - FIG.cx * s, cy - FIG.cy * s, FIG.w * s, FIG.h * s);
-    g.globalCompositeOperation = 'lighter';
-    // Eyes are drawn as lines so they stay sharp at any size.
-    const heat = clamp(t * 2.4, 0, 1) * clamp((1 - t) * 5, 0, 1);
+/* ---------- enter the shadow ----------
+   Every layer is drawn once, then only moved, scaled and faded. The graphics chip does that by
+   itself, so the zoom stays smooth even while the page is busy. The next page is fetched during
+   the zoom and opened when it ends, so it can never cut in halfway. */
+let entering = null, resume = () => { };
+const DUR = 1150;
+function leave() { entering?.remove(); entering = null; const h = $('.heroArt'); h.getAnimations?.().forEach(x => x.cancel()); resume() }
+const fetched = new Set();
+function warm(href) {
+  if (fetched.has(href)) return; fetched.add(href);
+  const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href;
+  l.onload = async () => {
+    try {
+      const page = await (await fetch(href, { cache: 'force-cache' })).text();
+      for (const [src] of page.matchAll(/\/assets\/(?:terminal-[a-f0-9]+\.js|pro-desk\.css\?v=[a-f0-9]+)/g)) { if (fetched.has(src)) continue; fetched.add(src); const x = document.createElement('link'); x.rel = 'prefetch'; x.href = src; document.head.append(x) }
+    } catch { }
+  };
+  document.head.append(l);
+}
+function layer(w, h, r, draw) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * r)); c.height = Math.max(1, Math.round(h * r)); const g = c.getContext('2d'); g.scale(r, r); draw(g); return c }
+function enter(href) {
+  warm(href);
+  const W = innerWidth, H = innerHeight, box = document.createElement('div'), img = $('.archFrame img'), frame = $('.archFrame');
+  box.className = 'enterShadow'; box.setAttribute('aria-hidden', 'true'); entering = box;
+  // Start from the figure exactly where it stands, or from the centre when it is scrolled away.
+  const b = frame.getBoundingClientRect(), seen = b.bottom > H * .2 && b.top < H * .8;
+  const s0 = seen ? b.height / .97 / FIG.h : H * .55 / FIG.h, x0 = seen ? b.left + b.width / 2 + (FIG.cx - 768) * s0 : W / 2, y0 = seen ? b.top + b.height / 2 + (FIG.cy - 506.9) * s0 : H / 2;
+  const dark = document.createElement('i'); dark.className = 'enterDark';
+  const move = document.createElement('div'); move.className = 'enterMove'; move.style.cssText = `left:${x0}px;top:${y0}px`;
+  const pic = new Image(); pic.src = img.currentSrc || img.src; pic.style.cssText = `left:${-FIG.cx * s0}px;top:${-FIG.cy * s0}px;width:${FIG.w * s0}px;height:${FIG.h * s0}px`;
+  // The eyes are drawn several times larger than they first appear, so they stay sharp as they grow.
+  const ew = 520 * s0, eh = 460 * s0, eyes = layer(ew, eh, Math.min(light ? 3 : 4.5, 1700 / ew), g => {
+    g.translate(ew / 2, eh / 2 - 20 * s0); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
     for (const [w, a, c] of [[34, .035, '140,84,255'], [26, .045, '146,92,255'], [19, .06, '154,102,255'], [13, .085, '164,114,255'], [8, .13, '180,134,255'], [4.6, .24, '208,176,255'], [2, .95, '246,238,255']]) {
-      g.globalAlpha = a * heat; g.strokeStyle = `rgb(${c})`; g.lineWidth = Math.min(150, w * s * 1.15); g.lineCap = 'round';
-      for (const e of EYES) {
-        const p = e.map(([x, y]) => [cx + (x - FIG.cx) * s, cy + (y - FIG.cy) * s]);
-        g.beginPath(); g.moveTo(...p[0]); g.bezierCurveTo(...p[1], ...p[2], ...p[3]); g.bezierCurveTo(...p[4], ...p[5], ...p[6]); g.stroke();
-      }
+      g.globalAlpha = a; g.strokeStyle = `rgb(${c})`; g.lineWidth = w * s0 * 1.15;
+      for (const e of EYES) { const p = e.map(([x, y]) => [(x - FIG.cx) * s0, (y - FIG.cy) * s0]); g.beginPath(); g.moveTo(...p[0]); g.bezierCurveTo(...p[1], ...p[2], ...p[3]); g.bezierCurveTo(...p[4], ...p[5], ...p[6]); g.stroke() }
     }
-    const rush = clamp((t - .28) * 2.2, 0, 1) * clamp((1 - t) * 4, 0, 1);
-    if (rush > 0) {
-      const R = Math.hypot(W, H) * .6;
-      for (const [ang, off, sp] of rays) {
-        const d = ((off + t * t * 1.9 * sp) % 1) ** 1.7 * R + 24, len = 16 + d * .34 * t, ca = Math.cos(ang), sa = Math.sin(ang);
-        g.globalAlpha = rush * .8 * clamp(d / (R * .35), 0, 1); g.strokeStyle = off > .7 ? '#9fe8ff' : '#cdbdf2'; g.lineWidth = 1 + sp * .7;
-        g.beginPath(); g.moveTo(W / 2 + ca * d, H / 2 + sa * d); g.lineTo(W / 2 + ca * (d + len), H / 2 + sa * (d + len)); g.stroke();
+  });
+  eyes.style.cssText = `left:${-ew / 2}px;top:${-eh / 2 + 20 * s0}px;width:${ew}px;height:${eh}px`;
+  move.append(pic, eyes); box.append(dark, move);
+  const R = Math.hypot(W, H) / 2, rays = [0, 1].map(k => {
+    const c = layer(R * 2, R * 2, Math.min(1, 1100 / R / 2), g => {
+      g.translate(R, R); g.lineCap = 'round'; const n = light ? 26 : 44;
+      for (let i = 0; i < n; i++) {
+        const a = (i + k * .5) * 2.399963, d = R * (.1 + .85 * ((i * .618 + k * .3) % 1)), len = 14 + d * .3, ca = Math.cos(a), sa = Math.sin(a), l = g.createLinearGradient(ca * d, sa * d, ca * (d + len), sa * (d + len)), rgb = i % 4 ? '205,189,242' : '159,232,255';
+        l.addColorStop(0, `rgba(${rgb},0)`); l.addColorStop(1, `rgba(${rgb},.85)`); g.strokeStyle = l; g.lineWidth = 1.2 + (i * .37 % 1); g.beginPath(); g.moveTo(ca * d, sa * d); g.lineTo(ca * (d + len), sa * (d + len)); g.stroke();
       }
-    }
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = clamp((t - .72) / .28, 0, 1); g.fillStyle = '#050408'; g.fillRect(0, 0, W, H);
-    // Ask for the next page early so it loads behind the animation.
-    if (!gone && t > .45) { gone = true; location.assign(href) }
-    if (t < 1) requestAnimationFrame(frame);
-  }
-  if (seen) $('.heroArt').style.cssText = 'opacity:0;animation:none';
-  requestAnimationFrame(frame);
-  setTimeout(() => { if (entering === cv) leave() }, 9000);
+    });
+    c.className = 'enterRays'; c.style.cssText = `width:${R * 2}px;height:${R * 2}px;margin:${-R}px`; box.append(c); return c;
+  });
+  const night = document.createElement('i'); night.className = 'enterNight'; box.append(night);
+  document.body.append(box);
+  try { sessionStorage.setItem('sl_enter', String(Date.now())) } catch { }
+  const time = { duration: DUR, fill: 'both' }, steps = 48;
+  // Equal steps in size feel uneven; equal ratios feel like one steady push forward.
+  const path = Array.from({ length: steps + 1 }, (_, i) => { const t = i / steps, z = t ** 2.1 * 3.5, m = smooth(Math.min(1, t * 1.25)); return { transform: `translate3d(${((W / 2 - x0) * m).toFixed(2)}px,${((H / 2 - y0) * m).toFixed(2)}px,0) scale(${Math.exp(z).toFixed(4)})` } });
+  const go = pic.decode().catch(() => { }).then(() => {
+    if (entering !== box) return;
+    if (seen) $('.heroArt').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 60, fill: 'both' });
+    dark.animate([{ opacity: 0 }, { opacity: 1, offset: .4 }, { opacity: 1 }], time);
+    move.animate(path, time);
+    pic.animate([{ opacity: 0 }, { opacity: 1, offset: .13 }, { opacity: 1, offset: .5 }, { opacity: 0, offset: .92 }, { opacity: 0 }], time);
+    eyes.animate([{ opacity: 0 }, { opacity: 1, offset: .35 }, { opacity: 1, offset: .74 }, { opacity: 0, offset: .97 }, { opacity: 0 }], time);
+    rays.forEach((c, k) => c.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(.42)', opacity: 0, offset: .22 + k * .1 }, { transform: `scale(${1.1 - k * .2})`, opacity: .8, offset: .7 + k * .05 }, { transform: 'scale(2.6)', opacity: 0 }], { ...time, easing: 'ease-in' }));
+    return night.animate([{ opacity: 0 }, { opacity: 0, offset: .66 }, { opacity: 1, offset: .97 }, { opacity: 1 }], time).finished;
+  }).then(() => { if (entering === box) location.assign(href) }).catch(() => { });
+  setTimeout(() => { if (entering === box) leave() }, 9000);
+  return go;
 }
 function enterLinks() {
   document.addEventListener('click', e => {
@@ -332,6 +373,8 @@ function enterLinks() {
     e.preventDefault();
     if (!entering) enter(a.href);
   });
+  // Start fetching as soon as someone reaches for the button.
+  for (const type of ['pointerover', 'touchstart', 'focusin']) document.addEventListener(type, e => { const a = e.target.closest?.('.heroActions a,.closing a,.demoOrder a'); if (a) warm(a.href) }, { passive: true });
   addEventListener('pageshow', e => { if (e.persisted) leave() });
 }
 

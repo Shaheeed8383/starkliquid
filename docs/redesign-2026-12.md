@@ -80,3 +80,10 @@ Real Hyperliquid data with this build, Safari/iOS, closing a trade, History and 
 - The order button now stays at the bottom of the panel on computers and tablets.
 - **Sound** (`public/assets/sound.js`): a low hum, a glass crack and a seal click, made in the browser. One switch covers both pages (`sl_sound`) and is off by default. This also turns off the older trade beeps, which used to be on by default.
 - The hum stops when the tab is hidden and rises slightly as an open trade nears liquidation.
+
+## Smoother mask opening (22 December 2026)
+
+- **Page load:** the still mask is lined up with the living one and fades into it over about a second. Pictures decode and the shader compiles without freezing the page. If a device falls behind, the mask draws fewer pixels.
+- **Entering the terminal:** each layer is drawn once, then only transformed and faded, so the browser can animate it off the main thread. The terminal page is fetched when a visitor reaches for the button and opens when the zoom ends.
+- **Arriving:** the opening circle uses a scaled layer instead of an animated mask.
+- With reduced motion on, links open normally with no animation.

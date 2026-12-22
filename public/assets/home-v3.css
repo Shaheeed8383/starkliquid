@@ -116,13 +116,23 @@ h1 em{white-space:nowrap}
  -webkit-mask-image:linear-gradient(90deg,#0007,#0009 45%,#000 62%),linear-gradient(#0000,#000 14%,#000 72%,#0000);-webkit-mask-composite:source-in;
  mask-image:linear-gradient(90deg,#0007,#0009 45%,#000 62%),linear-gradient(#0000,#000 14%,#000 72%,#0000);mask-composite:intersect}
 .archFrame{position:relative}
-.archFrame.isLive{background:linear-gradient(180deg,#0c0b11b3,#0c0b11d9);box-shadow:0 0 90px -30px #7d57c890,inset 0 0 60px #0006}
-.archFrame.isLive img{visibility:hidden}
-.maskLive{position:absolute;inset:0;width:100%;height:100%}
-.heroArt .receipt{backdrop-filter:blur(8px)}
+/* The still mask sits exactly where the living one will, so the change is a fade and not a jump. */
+.archFrame img{transform:translateY(.5%) scale(1.031)}
+.archFrame::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 60px #0006;opacity:0;transition:opacity 1.2s ease}
+.archFrame.isLive::before{opacity:1}
+.archFrame.isAwake{background:linear-gradient(180deg,#0c0b11b3,#0c0b11d9)}
+.archFrame.isLive{box-shadow:0 0 90px -30px #7d57c890;transition:box-shadow 1.2s ease}
+.archFrame.isAwake img{visibility:hidden}
+.maskLive{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.1s cubic-bezier(.4,0,.3,1);will-change:opacity}
+.archFrame.isLive .maskLive{opacity:1}
 .liveStrip{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:30px;color:var(--faint);font:400 11px/1.5 var(--mono);letter-spacing:.06em}
 .liveStrip b{font-weight:500;font-variant-numeric:tabular-nums}.liveStrip .up{color:var(--profit)}.liveStrip .down{color:var(--loss)}
-.enterShadow{position:fixed;inset:0;z-index:99;width:100vw;height:100dvh}
+.enterShadow{position:fixed;inset:0;z-index:99;overflow:hidden;contain:strict}
+.enterShadow>*,.enterMove>*{position:absolute;pointer-events:none}
+.enterDark,.enterNight{inset:0;background:#050408;opacity:0;will-change:opacity}
+.enterMove{width:0;height:0;will-change:transform}.enterMove>*{max-width:none;opacity:0;will-change:opacity}
+.enterMove>img{-webkit-mask-image:linear-gradient(#000 66%,#0000 93%);mask-image:linear-gradient(#000 66%,#0000 93%)}
+.enterRays{left:50%;top:50%;opacity:0;will-change:transform,opacity}
 @media(max-width:620px){.streams{top:72px;height:860px;-webkit-mask-image:linear-gradient(#0000,#0006 14%,#0006 46%,#000 58%,#000 74%,#0000);mask-image:linear-gradient(#0000,#0006 14%,#0006 46%,#000 58%,#000 74%,#0000)}.liveStrip{gap:6px 16px;margin-top:20px}}
 @media(prefers-reduced-motion:reduce){.streams,.maskLive{display:none}.archFrame.isLive img{visibility:visible}}
 @media(min-width:621px) and (max-width:1240px){.heroArt .receipt{bottom:-34px;width:min(290px,76%);padding:12px 14px 10px}}
