@@ -45,3 +45,25 @@ test('Unclear phrases never become an order',()=>{
  for(const t of ['','hello there','what is the weather','twenty dollars','100','long eth 20x 100 300','long btc limit','close 500 percent of btc'])assert.notEqual(p(t).kind,'order',t);
  assert.equal(p('show me the money').kind,'unknown');
 });
+
+test('Mask ranks reward steady days and never count more than five trades a day',()=>{
+ const rules=readFileSync('src/mask-rank.js','utf8').split('/* ---- end of rules ---- */')[0];
+ const rankOf=new Function(rules+';return rankOf')();
+ assert.deepEqual(rankOf(null),{points:0,level:0,name:'Shade',next:[10,'Silver']});
+ assert.equal(rankOf({trades:400,realized:-5,days:[]}).points,5);
+ assert.equal(rankOf({trades:1,realized:9,days:[]}).points,6);
+ assert.equal(rankOf({trades:0,realized:50,days:[{trades:9,pnl:1},{trades:2,pnl:-1},{trades:0,pnl:4}]}).points,12);
+ const best=rankOf({trades:5,realized:1,days:Array.from({length:60},()=>({trades:8,pnl:1}))});assert.equal(best.name,'Crowned');assert.equal(best.next,null);
+});
+test('Pulled levels stay where they can work',()=>{
+ const src=readFileSync('src/chart-lines.js','utf8'),at=src.indexOf('function pullClamp'),clamp=new Function(src.slice(at,src.indexOf('\nfunction pullSync'))+';return pullClamp')();
+ const long={mark:100,liq:95,s:1},short={mark:100,liq:105,s:-1};
+ assert.ok(clamp({...long,kind:'tp'},80)>100);assert.equal(clamp({...long,kind:'tp'},120),120);
+ assert.ok(clamp({...long,kind:'sl'},10)>95);assert.ok(clamp({...long,kind:'sl'},130)<100);
+ assert.ok(clamp({...short,kind:'tp'},130)<100);assert.ok(clamp({...short,kind:'sl'},200)<105);assert.ok(clamp({...short,kind:'sl'},50)>100);
+});
+test('Other traders never see a rank, so it cannot link daily codenames',()=>{
+ const app=readFileSync('src/terminal.js','utf8');
+ assert.match(app,/maskSvg\(r\.name,26,me&&me\.key===r\.key\?myRank\(\)\.level:0\)/);
+ assert.doesNotMatch(readFileSync('src/mask-rank.js','utf8'),/fetch\(|api\(|srv\(/);
+});

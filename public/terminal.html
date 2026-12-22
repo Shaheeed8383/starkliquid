@@ -2,7 +2,7 @@
 <html lang="en" data-skin="Liquid">
 <head>
 <script>try{const t=+sessionStorage.getItem('sl_enter');sessionStorage.removeItem('sl_enter');if(Date.now()-t<15000)document.documentElement.classList.add('arriving')}catch{}</script>
-<script id="terminalBundle" type="application/json" data-src="/assets/terminal-8ffac5b62c58bb6e.js"></script>
+<script id="terminalBundle" type="application/json" data-src="/assets/terminal-85d6928a41e96312.js"></script>
 <script>
 (()=>{
  let pending=null,queued=null,ready=false;
@@ -2193,7 +2193,7 @@ td{border-color:#ffffff10}
 @media(prefers-reduced-motion:reduce){body::before{animation:none!important}}
 @media(forced-colors:active){#tr .tradeDock #go{color:ButtonText!important;background:ButtonFace!important;border:1px solid ButtonText!important}}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/pro-desk.css?v=2055189cb6"></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/pro-desk.css?v=582f544725"></head>
 <body data-v="trade">
 <div id="hero" hidden>
   <div class="hshade" aria-hidden="true"></div>
@@ -2281,10 +2281,10 @@ td{border-color:#ffffff10}
 <main>
 <section id="mk">
   <div class="mkh">
-    <div class="searchline"><div class="sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="q" type="text" placeholder="Search markets" autocomplete="off" aria-label="Search markets"><kbd>/</kbd></div><button id="listData" aria-haspopup="dialog">Data ↗</button></div>
+    <div class="searchline"><div class="sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="search" id="q" type="text" placeholder="Search markets" autocomplete="off" aria-label="Search markets"><kbd>/</kbd></div><button type="button" id="galaxyPick" aria-haspopup="dialog">✦ Galaxy</button><button id="listData" aria-haspopup="dialog">Data ↗</button></div>
     <div class="chipsx" id="filt"><button data-f="all" class="on">All</button><button data-f="fav">★ Favourites</button><button data-f="crypto">Crypto</button><button data-f="stocks">Stocks</button><button data-f="cmdty">Commodities</button><button data-f="index">Indices &amp; FX</button></div>
     <div id="recentMarkets" hidden></div>
-    <div class="mkbar"><span class="mute" id="mkCount"></span><div class="sorts" id="sort"><button data-sort="vol" class="on">Volume</button><button data-sort="chg">Change</button><button data-sort="az">A–Z</button></div></div>
+    <div class="mkbar"><span class="mute" id="mkCount"></span><div class="sorts" id="sort"><button data-sort="vol" class="on">Volume</button><button data-sort="hot" title="Biggest moves among markets with at least $1M traded today">Hot</button><button data-sort="chg">Gainers</button><button data-sort="dn">Losers</button><button data-sort="az">A–Z</button></div></div>
   </div>
   <div id="list"><p class="empty">Loading markets…</p><div aria-hidden="true" class="loadingRows"></div></div>
 </section>
@@ -2294,7 +2294,7 @@ td{border-color:#ffffff10}
 <div id="pins"><button id="pin" aria-pressed="false">☆ Watch</button><div id="rail"></div><button id="dataOpen" aria-haspopup="dialog">Data ↗</button></div>
   <div class="top">
     <div style="display:flex;align-items:center;gap:12px"><span class="badge lg" id="symB"></span><div><small id="symCat">Market</small><h1 id="sym">—</h1></div></div>
-    <button type="button" id="mobileMarketPicker" aria-label="Choose another market"><span class="badge" aria-hidden="true" id="pickerBadge">₿</span><span><b id="pickerSymbol">BTC-USD</b><small>Crypto · up to 100×</small></span><span aria-hidden="true">⌄</span></button>
+    <button type="button" id="mobileMarketPicker" aria-label="Choose another market"><span class="badge" aria-hidden="true" id="pickerBadge">₿</span><span><b id="pickerSymbol">BTC-USD</b><small>Crypto · up to 100×</small></span><span aria-hidden="true">⌄</span></button><button type="button" id="galaxyOpen" aria-haspopup="dialog" aria-label="Open the market galaxy" title="Market galaxy">✦</button>
     <div><small>Mark price</small><span class="big num" id="px">—</span></div>
     <div><small>24h change</small><span class="num" id="chg">—</span></div>
     <div><small>24h volume</small><span class="num" id="vol">—</span></div>
@@ -2309,7 +2309,7 @@ td{border-color:#ffffff10}
   <div class="chartrow">
     <div class="fig" id="plot">
 <div id="tools"><div class="ivs" id="ivs"><button data-i="1m" class="on">1m</button><button data-i="5m">5m</button><button data-i="15m">15m</button><button data-i="1h">1h</button><button data-i="4h">4h</button><button data-i="1d">1D</button></div>
-<details class="indicatorsMenu" id="indicatorMenu"><summary>Indicators</summary><div><button type="button" id="chartTradeBtn" aria-expanded="false" aria-controls="chartTradePanel">Chart trade</button><button id="ema20" aria-pressed="true">EMA 20</button><button id="sma50" aria-pressed="false">SMA 50</button><button id="volumeToggle" aria-pressed="true">Vol</button><button id="level" aria-pressed="false" title="Tap chart to mark a price">+ Level</button><button id="undoLevel" hidden>Undo</button><button id="fit">Fit</button></div></details><button id="expand" aria-label="Expand chart" title="Expand chart">⛶</button></div>
+<details class="indicatorsMenu" id="indicatorMenu"><summary aria-label="Indicators and chart tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg><span>Indicators</span></summary><div><small>Show on chart</small><button type="button" id="ema20" aria-pressed="true">EMA 20</button><button type="button" id="sma50" aria-pressed="false">SMA 50</button><button type="button" id="volumeToggle" aria-pressed="true">Volume</button><small>Tools</small><button type="button" id="chartTradeBtn" aria-expanded="false" aria-controls="chartTradePanel">Trade from chart</button><button type="button" id="level" aria-pressed="false" title="Tap the chart to mark a price">Mark a price</button><button type="button" id="undoLevel" hidden>Remove last mark</button><button type="button" id="fit">Reset view</button></div></details><button id="expand" aria-label="Expand chart" title="Expand chart">⛶</button></div>
 <div class="lgd num" id="lgd"></div><div id="chart"></div><div id="chartQuickExits" aria-label="Open positions on this market" hidden></div>
  <div id="chartTradePanel" class="chartTradePanel" hidden>
   <div id="chartTradeChoices">
@@ -2678,7 +2678,7 @@ td{border-color:#ffffff10}
   <section id="labMarkets">
    <p class="mute">Live markets by daily volume. Select a market to open its chart.</p>
    <label class="labLabel">Find a market <input id="labSearch" type="search" placeholder="BTC, STRK, gold…"></label>
-   <button class="btn" id="skyToggle" aria-expanded="true" aria-controls="universe">Hide market universe</button><div class="universe" id="universe" aria-label="Market universe"><canvas aria-hidden="true"></canvas></div><div id="labMap" class="labMap"></div><p id="labMarketStatus" class="mute" role="status"></p>
+   <button type="button" class="btn" id="galaxyLab" aria-haspopup="dialog">✦ Open the market galaxy</button><div id="labMap" class="labMap"></div><p id="labMarketStatus" class="mute" role="status"></p>
   </section>
   <section id="labRisk" hidden>
    <p class="mute">Explore hypothetical outcomes with virtual collateral. This does not place an order.</p>

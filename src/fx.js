@@ -21,21 +21,36 @@ function maskHash(name){
  return n=>{s=s+0x6d2b79f5>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)%n}
 }
 let maskUid=0;
-function maskSvg(name,size=22){
+// Rank adds metal, horns, flames and a crown around the same face. See mask-rank.js.
+const MASK_METAL=[null,['#ffffff','#aab1c4','#f4f5fa','#6f768a'],['#fff6d2','#e6b13f','#ffefae','#96600f']];
+function maskTrim(rank,hood,id,light,deep){
+ if(!rank)return ['',''];
+ const m=`url(#${id}m)`,both=s=>`<g>${s}</g><g transform="translate(100 0) scale(-1 1)">${s}</g>`;
+ let back='',front=`<path d="${hood.slice(0,-1)}" fill="none" stroke="${m}" stroke-width="${rank>1?3.2:2.6}" stroke-linejoin="round"/><path d="M31 37C37 32 44 31 50 33" fill="none" stroke="${m}" stroke-width="2" stroke-linecap="round"/>`;
+ if(rank>1)front+=`<path d="M23 73L31 84M20 62L27 72" fill="none" stroke="${m}" stroke-width="2.2" stroke-linecap="round"/>`;
+ if(rank>3)back+=`<path class="mkFlame" d="M50 -24C45 -13 39 -12 37 -22C32 -9 25 -7 19 -13C21 1 9 6 5 -1C6 14 0 24 -7 22C1 36 0 50 -8 58C4 60 6 76 2 90L50 97Z" fill="${deep}" fill-opacity=".62"/><path class="mkFlame b" d="M50 -13C46 -5 41 -4 38 -12C34 -1 28 1 23 -4C23 9 14 14 10 9C11 23 7 32 2 32C8 44 7 56 1 65C10 67 11 80 9 92L50 97Z" fill="${light}" fill-opacity=".42"/>`;
+ if(rank>2)back+=`<path d="M26 33C10 27 0 11 4 -13C8 3 17 11 35 15Z" fill="url(#${id}n)" stroke="${m}" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 5L14 2M13 14L20 9" stroke="${m}" stroke-width="1.5" stroke-linecap="round"/>`;
+ if(rank>4)front+=`<path d="M50 11C42 11 35 12.5 30 15L25 -6L36 3L42 -13L50 -1Z" fill="${m}" stroke="#3d2606" stroke-width=".9" stroke-linejoin="round"/><circle cx="25" cy="-7" r="2.6" fill="${light}"/><circle cx="42" cy="-14.5" r="3" fill="${light}"/>`;
+ back=both(back);front=both(front);
+ if(rank>1)front+=`<path d="M50 14L55 21L50 30L45 21Z" fill="${light}" stroke="${m}" stroke-width="1.6" stroke-linejoin="round"/><path d="M50 14L52 21L50 30L45 21Z" fill="#fff" fill-opacity=".45"/>`;
+ return [back,front];
+}
+function maskSvg(name,size=22,rank=0){
  const r=maskHash(name),[light,deep]=MASK_TONES[r(MASK_TONES.length)],[p0,p1]=MASK_PLATES[r(MASK_PLATES.length)],hood=MASK_HOODS[r(MASK_HOODS.length)],face=MASK_FACES[r(MASK_FACES.length)],eye=r(MASK_EYES.length),mark=MASK_MARKS[r(MASK_MARKS.length)],id='mk'+(++maskUid);
  const pale=p0==='#dcd6e6',ink=pale?deep:light;
  const half=`<path d="${hood}" fill="url(#${id}h)"/><path d="${hood.slice(0,-1)}" fill="none" stroke="${light}" stroke-opacity=".5" stroke-width="1.3"/><path d="${face}" fill="#050408" transform="translate(-3.5 -3.4) scale(1.07)"/><path d="${face}" fill="url(#${id}f)"/>${mark?`<path d="${mark}" fill="none" stroke="${ink}" stroke-opacity=".62" stroke-width="1.8" stroke-linecap="round"/>`:''}<path class="eye" d="${MASK_EYES[eye]}" fill="${MASK_FILLED.has(eye)?ink:'none'}" stroke="${ink}" stroke-width="${MASK_FILLED.has(eye)?1:3.4}" stroke-linecap="round" stroke-linejoin="round"/>`;
- return `<svg class="maskId" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${id}h" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${deep}"/><stop offset=".55" stop-color="#1a1524"/><stop offset="1" stop-color="#0a0810"/></linearGradient><linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p0}"/><stop offset="1" stop-color="${p1}"/></linearGradient></defs><g>${half}</g><g transform="translate(100 0) scale(-1 1)">${half}</g></svg>`;
+ const [back,front]=maskTrim(rank,hood,id,light,deep),metal=MASK_METAL[Math.min(2,rank)],extra=metal?`<linearGradient id="${id}m" x1="0" y1="0" x2="1" y2="1">${metal.map((c,i)=>`<stop offset="${[0,.38,.6,1][i]}" stop-color="${c}"/>`).join('')}</linearGradient><linearGradient id="${id}n" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="${light}"/><stop offset=".3" stop-color="#5b4a2c"/><stop offset="1" stop-color="#120d18"/></linearGradient>`:'';
+ return `<svg class="maskId${rank?' ranked':''}" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${rank>2?'-15 -27 130 130':'0 0 100 100'}" aria-hidden="true"><defs>${extra}<linearGradient id="${id}h" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${deep}"/><stop offset=".55" stop-color="#1a1524"/><stop offset="1" stop-color="#0a0810"/></linearGradient><linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p0}"/><stop offset="1" stop-color="${p1}"/></linearGradient></defs>${back}<g>${half}</g><g transform="translate(100 0) scale(-1 1)">${half}</g>${front}</svg>`;
 }
 // Repeated logos need their own gradient ids, or they turn blank when the first copy is hidden.
 const ownIds=svg=>{const n='_'+(++maskUid);return svg.replace(/\bid="([^"]+)"/g,(_,id)=>`id="${id+n}"`).replace(/url\(#([^)]+)\)/g,(_,id)=>`url(#${id+n})`)};
 const maskTone=name=>MASK_TONES[maskHash(name)(MASK_TONES.length)][0];
-async function maskImage(name,size){
- const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(maskSvg(name,size));
+async function maskImage(name,size,rank=0){
+ const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(maskSvg(name,size,rank));
  try{await i.decode();return i}catch{return null}
 }
-async function drawCardMask(g,name){
- const img=await maskImage(name,600);if(!img)return;
+async function drawCardMask(g,name,rank=0){
+ const img=await maskImage(name,600,rank);if(!img)return;
  const tone=maskTone(name),x=932,y=322;
  const halo=g.createRadialGradient(x,y,20,x,y,250);halo.addColorStop(0,tone+'5c');halo.addColorStop(1,tone+'00');
  g.fillStyle=halo;g.fillRect(x-250,y-250,500,500);
@@ -50,7 +65,7 @@ const fxStill=()=>document.documentElement.matches('.still')||matchMedia('(prefe
 const glow={cv:null,g:null,y:null,pulses:[],raf:0,last:0,avg:0,px:0,mkt:''};
 function glowMount(){
  if(glow.cv||!chart)return;
- const cv=document.createElement('canvas');cv.id='priceGlow';cv.setAttribute('aria-hidden','true');$('chart').append(cv,$('dangerPill'));glow.cv=cv;glow.g=cv.getContext('2d');
+ const cv=document.createElement('canvas');cv.id='priceGlow';cv.setAttribute('aria-hidden','true');$('chart').append(cv,$('dangerPill'));pullMount();glow.cv=cv;glow.g=cv.getContext('2d');
  chart.timeScale().subscribeVisibleLogicalRangeChange(glowWake);
  $('chart').addEventListener('pointermove',e=>{if(e.buttons)glowWake()},{passive:true});
  $('chart').addEventListener('wheel',()=>glowWake(),{passive:true});

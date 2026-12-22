@@ -237,7 +237,7 @@ $('shBtn').onclick=()=>openPriv();
 $('mOut').onclick=()=>{if(store.cur?.startsWith('s:')){const t=(sessionStorage.getItem('sl_shadow_token')||localStorage.getItem('sl_shadow_device'));if(t)fetch('/api/shadow/logout',{method:'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:'{}',keepalive:true}).catch(()=>{});sessionStorage.removeItem('sl_shadow_token');localStorage.removeItem('sl_shadow_device')}else if(SRV()&&PV().logout)PV().logout();store.cur=null;duelCtx=null;clearTimeout(duelEndT);resetDuelWatch();save();$('menu').classList.remove('open');paintAcct();refreshAll();openModal('mLogin')};
 
 /* ---------- modals & nav ---------- */
-function openModal(id){const modal=$(id);if(!modal.classList.contains('open')){modal.classList.add('open');glideIn(modal.querySelector('.sheet'))}const f=$(id).querySelector('input')||$(id).querySelector('button:not(.mx)');f&&setTimeout(()=>f.focus(),30)}
+function openModal(id){const modal=$(id);if(!modal.classList.contains('open')){modal.classList.add('open');glideIn(modal.querySelector('.sheet'))}const f=$(id).querySelector('input')||$(id).querySelector('button:not(.mx)');f&&setTimeout(()=>f.focus({preventScroll:true}),30)}
 function closeModal(id){$(id).classList.remove('open')}
 qa('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-x]'))m.classList.remove('open')}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')qa('.modal.open').forEach(m=>m.classList.remove('open'))});
@@ -294,8 +294,10 @@ async function refreshCtx(){
   renderList();hdr();
 }
 const chg=m=>m.prev?(m.px/m.prev-1)*100:0;
+// Hot: the biggest moves among markets with real trading today.
+const hotness=m=>m.vol>=1e6?Math.abs(chg(m))*Math.log10(m.vol):-1/Math.max(1,m.vol);
 const byVol=()=>Object.values(M).sort((a,b)=>b.vol-a.vol);
-const mlist=()=>{const L=Object.values(M);return sortBy==='chg'?L.sort((a,b)=>chg(b)-chg(a)):sortBy==='az'?L.sort((a,b)=>a.short.localeCompare(b.short)||(a.dex||'').localeCompare(b.dex||'')):L.sort((a,b)=>b.vol-a.vol)};
+const mlist=()=>{const L=Object.values(M);return sortBy==='chg'?L.sort((a,b)=>chg(b)-chg(a)):sortBy==='dn'?L.sort((a,b)=>chg(a)-chg(b)):sortBy==='hot'?L.sort((a,b)=>hotness(b)-hotness(a)):sortBy==='az'?L.sort((a,b)=>a.short.localeCompare(b.short)||(a.dex||'').localeCompare(b.dex||'')):L.sort((a,b)=>b.vol-a.vol)};
 const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
 const ini=s=>esc(s.replace(/^k(?=[A-Z])/,'').slice(0,s.length>4?2:3));
 const sub=m=>`${CATL[m.cat]}${m.dex?' · '+esc(m.dex):''} · ${big(m.vol||0)}`;
@@ -376,7 +378,7 @@ function renderList(){
   $('mkCount').textContent=L.length===all?`${all} markets`:`${L.length} of ${all}`;$('q').placeholder=`Search ${all} markets`;
   const list=$('list'),existing=new Map(Array.from(list.querySelectorAll('.row[data-n]'),el=>[el.dataset.n,el]));
   const keep=new Set(L.map(m=>m.name));
-  for(const [n,row] of existing)if(!keep.has(n)){quotesObserver?.unobserve(row);visibleQuotes.delete(row);row.remove()}
+  for(const [n,row] of existing)if(!keep.has(n)){quotesObserver?.unobserve(row);sparkSeen?.unobserve(row);visibleQuotes.delete(row);row.remove()}
   if(!L.length||!existing.size)list.replaceChildren();
   let cursor=list.firstElementChild;
   const pending=document.createDocumentFragment(),template=document.createElement("template");
@@ -392,13 +394,14 @@ function renderList(){
       continue
     }
     const c=chg(m);
-    template.innerHTML=`<div class="row${m.name===cur?' on':''}" data-n="${esc(m.name)}" role="button" tabindex="0"><button class="fav${favs.includes(m.name)?' on':''}" data-fav="${esc(m.name)}" aria-label="Favourite">★</button>${badgeHTML(m)}<div class="nm"><b>${esc(m.short)}-USD</b><small>${sub(m)}</small></div><div class="pr"><span class="p num" data-px="${esc(m.name)}">${fmtP(m.px)}</span><span class="chp num ${c>=0?'up':'dn'}" data-ch="${esc(m.name)}">${pct(c)}</span></div></div>`;
+    template.innerHTML=`<div class="row${m.name===cur?' on':''}" data-n="${esc(m.name)}" role="button" tabindex="0"><button class="fav${favs.includes(m.name)?' on':''}" data-fav="${esc(m.name)}" aria-label="Favourite">★</button>${badgeHTML(m)}<div class="nm"><b>${esc(m.short)}-USD</b><small>${sub(m)}</small></div><span class="mini"></span><div class="pr"><span class="p num" data-px="${esc(m.name)}">${fmtP(m.px)}</span><span class="chp num ${c>=0?'up':'dn'}" data-ch="${esc(m.name)}">${pct(c)}</span></div></div>`;
     row=template.content.firstElementChild;
     hydrateBadges(row);
     if(cursor)list.insertBefore(row,cursor);else pending.append(row);
-    if(quotesObserver)quotesObserver.observe(row);else visibleQuotes.add(row)
+    if(quotesObserver)quotesObserver.observe(row);else visibleQuotes.add(row);
+    sparkSeen?.observe(row)
   }
-  list.append(pending);
+  list.append(pending);list.querySelectorAll('.row').forEach(sparkPaint);
   if(!L.length)list.innerHTML=filt==='fav'?'<p class="empty">Tap ★ on a market to pin it here.</p>':'<p class="empty">No markets match.</p>';
   const leaders=byVol().slice(0,30),key=leaders.map(m=>m.name).join('|');
   if(renderList.tapeKey===key)return;
@@ -409,11 +412,27 @@ function renderList(){
 $('sort').onclick=e=>{const b=e.target.closest('[data-sort]');if(!b)return;sortBy=store.sort=b.dataset.sort;save();qa('#sort button').forEach(x=>x.classList.toggle('on',x===b));renderList()};
 qa('#sort button').forEach(x=>x.classList.toggle('on',x.dataset.sort===sortBy));
 $('list').onclick=e=>{const f=e.target.closest('[data-fav]');if(f){e.stopPropagation();const n=f.dataset.fav,L=store.fav=store.fav||[];L.includes(n)?L.splice(L.indexOf(n),1):L.push(n);save();renderList();return}const r=e.target.closest('.row');if(r){select(r.dataset.n);document.body.classList.remove('market-open');$('mobileMarketPicker').setAttribute('aria-expanded','false');if(innerWidth<=760)setView('trade')}};
-$('list').onkeydown=e=>{if(e.key==='Enter'&&!e.target.closest('button')){const r=e.target.closest('.row');if(r){select(r.dataset.n);if(innerWidth<=760)setView('trade')}}};
+// Arrow keys move through the list; Enter opens a market and closes the picker.
+const pickRow=r=>{if(!r)return;select(r.dataset.n);closePicker();if(innerWidth<=760)setView('trade')};
+function closePicker(){document.body.classList.remove('market-open');$('mobileMarketPicker').setAttribute('aria-expanded','false')}
+$('mk').addEventListener('keydown',e=>{
+ const rows=[...$('list').querySelectorAll('.row')],at=rows.indexOf(e.target.closest('.row'));
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(e.target.closest('#sort,#filt'))return;e.preventDefault();const n=at+(e.key==='ArrowDown'?1:-1);n<0?$('q').focus():rows[Math.min(rows.length-1,n)]?.focus()}
+ else if(e.key==='Enter'){if(e.target===$('q'))pickRow(rows[0]);else if(at>=0&&!e.target.closest('button'))pickRow(rows[at])}
+ else if(e.key==='Escape'&&document.body.classList.contains('market-open')){closePicker();$('mobileMarketPicker').focus()}
+});
+document.addEventListener('pointerdown',e=>{if(document.body.classList.contains('market-open')&&!e.target.closest('#mk,#mobileMarketPicker'))closePicker()});
+/* Indicators: stay inside the screen, close on a click elsewhere or once a tool is chosen. */
+{const menu=$('indicatorMenu'),panel=menu.querySelector('div'),tools=$('tools');
+ menu.addEventListener('toggle',()=>{panel.style.translate='';if(!menu.open)return;const r=panel.getBoundingClientRect(),over=r.right-(Math.min(document.documentElement.clientWidth,$('center').getBoundingClientRect().right)-8);if(over>0)panel.style.translate=-over+'px 0'});
+ document.addEventListener('pointerdown',e=>{if(menu.open&&!menu.contains(e.target))menu.open=false});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){menu.open=false;menu.querySelector('summary').focus()}});
+ for(const id of ['chartTradeBtn','level','fit'])$(id).addEventListener('click',()=>{menu.open=false});
+ new ResizeObserver(()=>{const w=tools.clientWidth;tools.classList.toggle('tight',w<660);tools.classList.toggle('tiny',w<430)}).observe(tools)}
 $('q').oninput=()=>{q=$('q').value.trim().toLowerCase();cancelAnimationFrame(renderList.searchFrame);renderList.searchFrame=requestAnimationFrame(renderList)};
 $('filt').onclick=e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.f;qa('#filt button').forEach(x=>x.classList.toggle('on',x===b));renderList()};
 $('trMk').onclick=()=>setView('markets');
-$('mobileMarketPicker').onclick=()=>{document.body.classList.toggle('market-open');$('mobileMarketPicker').setAttribute('aria-expanded',String(document.body.classList.contains('market-open')));if(document.body.classList.contains('market-open'))setTimeout(()=>$('q').focus(),0)};
+$('mobileMarketPicker').onclick=()=>{document.body.classList.toggle('market-open');$('mobileMarketPicker').setAttribute('aria-expanded',String(document.body.classList.contains('market-open')));if(document.body.classList.contains('market-open')&&matchMedia('(pointer: fine)').matches)setTimeout(()=>$('q').focus(),0)};
 $('ivs').onclick=e=>{const b=e.target.closest('button');if(!b)return;iv=b.dataset.i;qa('#ivs button').forEach(x=>x.classList.toggle('on',x===b));loadCandles();resub()};
 
 let recentSymbols=[];
@@ -568,7 +587,7 @@ if(LC){
   glowMount();
   $('fit').onclick=()=>{cs.priceScale().applyOptions({autoScale:true});chart.timeScale().fitContent()};
   const marks=new Map();let drawn=[],drawing=false;
-  function arm(on){drawing=on;$('level').textContent=on?'Tap price':'+ Level';$('level').setAttribute('aria-pressed',String(on))}
+  function arm(on){drawing=on;$('level').textContent=on?'Tap the chart':'Mark a price';$('level').setAttribute('aria-pressed',String(on))}
   function paintLevels(){drawn.forEach(l=>cs.removePriceLine(l));drawn=(marks.get(cur)||[]).map(price=>cs.createPriceLine({price,color:'#caa1ff',lineWidth:1,lineStyle:2,axisLabelVisible:true}));$('undoLevel').hidden=!drawn.length}
   $('level').onclick=()=>arm(!drawing);
   $('undoLevel').onclick=()=>{marks.get(cur)?.pop();paintLevels()};
@@ -633,12 +652,13 @@ if(LC){
     if(ok){closeChartPanel();lineKey='-';syncLines()}
   };
   syncChartDraft=t=>{
-    if(draftMarket!==cur||!t){if(draftLines.length)clearDraft();return}
+    pullSync();
+    if(!t||!(t.isLim||t.tp||t.sl)){if(draftLines.length)clearDraft();return}
     const key=[cur,t.isLim?t.lim:'',t.tp,t.sl].join('|');if(key===draftKey)return;
     draftLines.forEach(l=>cs.removePriceLine(l));draftLines=[];draftKey=key;
     const line=(price,color,title)=>{if(price>0)draftLines.push(cs.createPriceLine({price,color,lineWidth:2,lineStyle:2,axisLabelVisible:true,title}))};
     if(t.isLim)line(t.lim,'#b3a4ff','Draft entry');
-    line(t.tp,'#3ddc97','Draft TP');line(t.sl,'#ffa24d','Draft SL');
+    line(t.tp,'#3ddc97','');line(t.sl,'#ffa24d','');
   };
   $('plot').addEventListener('marketchange',()=>{closeChartPanel();clearDraft()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeChartPanel()});
@@ -710,14 +730,14 @@ function legend(d){
 function syncLines(){
  const a=A(),ps=a?a.pos.filter(p=>p.m===cur):[],os=a?a.ord.filter(o=>o.m===cur):[];
   paintChartExits(ps);
- if(!cs)return;
+ if(!cs)return;pullSync();
   const k=ps.map(p=>p.id+':'+p.tp+':'+p.sl).join()+'|'+os.map(o=>o.id).join();
   const trace=$('tradeTrace');
   trace.hidden=!ps.length;
   if(ps.length){const pl=ps.reduce((sum,p)=>sum+pnlOf(p),0);trace.textContent=ps.length+' open · '+sgnUsd(pl)+' PnL';trace.classList.toggle('positive',pl>=0)}
  if(k===lineKey)return;lineKey=k;lines.forEach(l=>cs.removePriceLine(l));lines=[];
   const L=(price,color,title,style=2)=>lines.push(cs.createPriceLine({price,color,lineWidth:2,lineStyle:style,axisLabelVisible:true,title}));
-  ps.forEach(p=>{L(p.entry,p.s>0?'#55e6b1':'#ff829c',(p.s>0?'Long entry ':'Short entry ')+lx(p.lev));L(p.liq,'#ff5a6a','Liq');if(p.tp)L(p.tp,'#3ddc97','TP',1);if(p.sl)L(p.sl,'#ffa24d','SL',1)});
+  ps.forEach(p=>{L(p.entry,p.s>0?'#55e6b1':'#ff829c',(p.s>0?'Long entry ':'Short entry ')+lx(p.lev));L(p.liq,'#ff5a6a','Liq');if(p.tp)L(p.tp,'#3ddc97','',1);if(p.sl)L(p.sl,'#ffa24d','',1)});
   os.forEach(o=>L(o.px,'#8d9097',(o.s>0?'Buy ':'Sell ')+'limit',3));
 }
 let chartExitKey='';
@@ -923,7 +943,7 @@ async function drawCard(){
   let sh=g.createLinearGradient(0,0,W,0);sh.addColorStop(0,'rgba(18,17,22,.97)');sh.addColorStop(.42,'rgba(18,17,22,.85)');sh.addColorStop(.75,'rgba(18,17,22,.15)');sh.addColorStop(1,'rgba(18,17,22,0)');g.fillStyle=sh;g.fillRect(0,0,W,H);
   let sb=g.createLinearGradient(0,440,0,H);sb.addColorStop(0,'rgba(18,17,22,0)');sb.addColorStop(1,'rgba(18,17,22,.9)');g.fillStyle=sb;g.fillRect(0,440,W,H-440);
   const rim=g.createLinearGradient(0,0,W,H);['#bbaeff','#ffe2ba','#ffb3e7','#98defe','#e5d9ff'].forEach((c,i)=>rim.addColorStop(i/4,c));g.strokeStyle=rim;g.lineWidth=3;g.beginPath();g.roundRect(4,4,W-8,H-8,28);g.stroke();
-  await drawCardMask(g,d.name);if(idPaint!==paintId)return;
+  await drawCardMask(g,d.name,duelCtx?0:myRank().level);if(idPaint!==paintId)return;
   try{g.drawImage(await markImg(),46,34,80,80)}catch(e){}
   g.font='800 26px Manrope, sans-serif';g.fillStyle='#f3f1f6';g.textBaseline='alphabetic';g.fillText('STARKLIQUID',132,96);
   g.font='600 15px Manrope, sans-serif';g.fillStyle='#85878e';g.fillText(d.open?'OPEN POSITION':'CLOSED TRADE',132,120);
@@ -1284,8 +1304,8 @@ function applyServer(acc){
   if(prev.hist){newH.slice(0,3).forEach(h=>{const s=M[h.m]?.short||h.m.split(':').pop();beep(h.why==='liq'?'liq':h.pnl>=0?'win':'loss');
     toast(h.why==='liq'?`${s} ${lx(h.lev)} liquidated: ${usd(h.pnl)}`:`${WHY[h.why]||'Closed'}${h.part?' '+Math.round(h.part*100)+'%':''} ${s}: ${sgnUsd(h.pnl)}`)});
     if(newP.length&&!newH.length){beep('open');confirmFill(newP[0])}
-    sealMoment(newH.find(h=>h.seal&&h.why!=='liq'&&!h.part))}
-  if(prev.hist){if(newH.some(h=>h.why==='liq'))liqFx();else if(newH.some(h=>h.why==='tp'||h.why==='cap'||(h.pnl>0&&h.pnl>=h.col)))confetti()}
+    if(!newH.some(h=>h.why==='liq'))sealMoment(newH.find(h=>h.seal&&!h.part))}
+  if(prev.hist){if(newH.some(h=>h.why==='liq'))liqFx(newH.filter(h=>h.why==='liq'));else if(newH.some(h=>h.why==='tp'||h.why==='cap'||(h.pnl>0&&h.pnl>=h.col)))confetti()}
   paintAcct();lineKey='-';tblKey='';tick();renderTbl(true);if($('mPos').classList.contains('open'))paintManage();
 }
 let syncT=0;
@@ -1351,7 +1371,7 @@ async function paintBoard(){
   const L=$('lbLogin');if(L)L.onclick=()=>{closeModal('mBoard');openModal('mLogin')};
   T.innerHTML=d.rows.length?`<table><tr><th>#</th><th>Trader</th><th>PnL</th><th>ROI</th><th>Win rate</th><th>Trades</th><th>Best trade</th></tr>${d.rows.map(r=>{
     const best=r.best?`${esc(M[r.best.m]?.short||String(r.best.m).split(':').pop())} ${lx(r.best.lev)} ${pct(r.best.roe)}`:'—';
-    return `<tr data-tk="${esc(r.key)}" class="${me&&me.key===r.key?'me':''}"><td><span class="rk ${r.rank<4?'g'+r.rank:''}">${r.rank}</span></td><td style="text-align:left">${maskSvg(r.name,26)} <b>${esc(r.name)}</b>${r.sealed&&r.open?` <span class="dktag" title="Sealed open trades">${LOCKI}${r.open}</span>`:''}${r.refills?` <span class="mute" style="font-size:11px">· ${r.refills} refill${r.refills>1?'s':''}</span>`:''}</td><td class="num ${r.pnl>=0?'up':'dn'}">${sgnUsd(r.pnl)}</td><td class="num ${r.roi>=0?'up':'dn'}">${pct(r.roi)}</td><td class="num">${r.trades?Math.round(r.wins/r.trades*100)+'%':'—'}</td><td class="num">${r.trades}</td><td class="num mute">${best}</td></tr>`}).join('')}</table>`
+    return `<tr data-tk="${esc(r.key)}" class="${me&&me.key===r.key?'me':''}"><td><span class="rk ${r.rank<4?'g'+r.rank:''}">${r.rank}</span></td><td style="text-align:left">${maskSvg(r.name,26,me&&me.key===r.key?myRank().level:0)} <b>${esc(r.name)}</b>${r.sealed&&r.open?` <span class="dktag" title="Sealed open trades">${LOCKI}${r.open}</span>`:''}${r.refills?` <span class="mute" style="font-size:11px">· ${r.refills} refill${r.refills>1?'s':''}</span>`:''}</td><td class="num ${r.pnl>=0?'up':'dn'}">${sgnUsd(r.pnl)}</td><td class="num ${r.roi>=0?'up':'dn'}">${pct(r.roi)}</td><td class="num">${r.trades?Math.round(r.wins/r.trades*100)+'%':'—'}</td><td class="num">${r.trades}</td><td class="num mute">${best}</td></tr>`}).join('')}</table>`
     :'<p class="empty">No ranked trades yet. Be the first.</p>';
   boardRows=d.rows;boardMe=me;
 }
@@ -1533,6 +1553,7 @@ function duelApply(j){
   if(j.account)duelCtx.sub={...j.account,type:'privy',name:prev.name};duelCtx.view=j.duel;
   (j.account?.hist||[]).filter(h=>!seen.has(h.id)).slice(0,2).forEach(h=>{const s3=M[h.m]?.short||h.m;beep(h.why==='liq'?'liq':h.pnl>=0?'win':'loss');toast(`${h.why==='liq'?'Liquidated':WHY[h.why]||'Closed'} ${s3}: ${sgnUsd(h.pnl)}`)});
   if(j.duel.status==='done'){const d=j.duel,me=duelCtx.me;exitDuel();showResult(d,me);return}
+  {const out=(j.account?.hist||[]).filter(h=>!seen.has(h.id)&&h.why==='liq');if(out.length)liqFx(out)}
   lineKey='-';tblKey='';paintAcct();renderTbl(true);tick();paintDuelBar()}
 const eqOf=p=>p.bal+(p.reserved||0)+(p.pos||[]).reduce((s3,x)=>{const m=M[x.m];if(!m)return s3+x.col;const u=x.col*x.lev*(m.px/x.entry-1)*x.s;return s3+x.col+Math.max(-x.col,Math.min(u,x.col*MAXWIN))},0);
 function updateDuelClock(){
@@ -1622,13 +1643,13 @@ function scramble(el,dur=800){if(RM||!el)return;const fin=el.dataset.txt||(el.da
 function paintShadow(){const a=mainAcct(),logged=a?.type==='privy',P=privOf(a);
   $('shBtn').classList.toggle('on',!logged||P.shadow);$('shTxt').textContent=!logged||P.shadow?'Shadow':'Public';
   const mc=$('mCode');mc.hidden=!(logged&&P.shadow&&myAlias);if(!mc.hidden)mc.innerHTML=`${maskSvg(myAlias,24)} Codename today: <b>${esc(myAlias)}</b>`;
-  $('stProofBox')&&($('stProofBox').hidden=!logged)}
+  $('stProofBox')&&($('stProofBox').hidden=!logged);paintRank()}
 function fillPriv(){const a=mainAcct(),logged=a?.type==='privy',P=privOf(a);
   $('pvShadow').checked=P.shadow;$('pvSealed').checked=P.sealed;$('nick').disabled=!logged;$('nick').value=logged?a.name:'';$('pvShadow').disabled=$('pvSealed').disabled=!logged;
   $('pvStealth').checked=document.body.classList.contains('stealth');
   $('pvWho').innerHTML=!logged?'<div class="pvwho"><small>You are not logged in</small><b>Shadow by default</b><small>Log in and you get a codename automatically.</small></div>'
-    :P.shadow?`<div class="pvwho hasMask">${maskSvg(myAlias||'…',84)}<small>Today you appear as</small><b id="pvAlias">${esc(myAlias||'…')}</b><small>A new codename and mask every day at 00:00 ET. Nobody can link codenames to you or to each other.</small></div>`
-    :`<div class="pvwho hasMask">${maskSvg(a.name,84)}<small>Shadow mode is off. Other players see</small><b>${esc(a.name)}</b></div>`;
+    :P.shadow?`<div class="pvwho hasMask">${maskSvg(myAlias||'…',84,myRank().level)}<small>Today you appear as</small><b id="pvAlias">${esc(myAlias||'…')}</b><small>A new codename and mask every day at 00:00 ET. Nobody can link codenames to you or to each other.</small></div>`
+    :`<div class="pvwho hasMask">${maskSvg(a.name,84,myRank().level)}<small>Shadow mode is off. Other players see</small><b>${esc(a.name)}</b></div>`;
   $('pvDataControls').hidden=!logged;$('pvExport').disabled=$('pvDelete').disabled=!logged;$('pvDelete').classList.remove('arm');$('pvDelete').textContent='Delete my account';$('pvDelNote').textContent='';
   scramble($('pvAlias'),700)}
 function openPriv(){fillPriv();openModal('mPrivacy')}
@@ -1785,7 +1806,7 @@ function updateQuote(el,label,m){
  const up=m.px>old;
  state.effect=el.animate([{color:up?'#82ffd5':'#ff96ac',translate:up?'0 3px':'0 -3px',opacity:.78},{translate:'0 0',opacity:1}],{duration:245,easing:'cubic-bezier(.2,.75,.25,1)'});
 }
-function liqFx(){document.body.classList.remove('liq');void document.body.offsetWidth;document.body.classList.add('liq');setTimeout(()=>document.body.classList.remove('liq'),950)}
+function liqFx(list=[]){liquidationMoment(list);document.body.classList.remove('liq');void document.body.offsetWidth;document.body.classList.add('liq');setTimeout(()=>document.body.classList.remove('liq'),950)}
 function confetti(n=80){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||!document.body.animate)return;
   const old=$('tradeCelebration');if(old)old.remove();
@@ -1844,7 +1865,6 @@ let activeLab='markets',labTimer=null;
 function labMarkets(){
  const query=$('labSearch').value.trim().toLowerCase();
  const rows=byVol().filter(m=>m.name.toLowerCase().includes(query)).slice(0,query?60:36);
- skyRows(rows);
  $('labMap').innerHTML=rows.map((m,i)=>`<button class="labNode ${chg(m)>=0?'rise':'fall'}" data-market="${esc(m.name)}" style="--node:${Math.max(5,14-i/3)}px"><b>${esc(m.short)}</b><span>${pct(chg(m))}</span></button>`).join('');
  $('labMarketStatus').textContent=rows.length?rows.length+' markets · node size reflects volume rank':'No matching markets. Try another symbol.';
 }
@@ -1968,58 +1988,6 @@ document.addEventListener('pointermove',e=>{
 });
 document.documentElement.addEventListener('pointerleave',clearHover);
 $('still').addEventListener('change',clearHover);
-const sky=$('universe'),skyCanvas=sky.querySelector('canvas'),skyCtx=skyCanvas.getContext('2d');
-let skyAngle=0,skyFrame=0,skyLast=0,dragX=null,skyVisible=false;
-function drawSky(){
- const w=sky.clientWidth,h=sky.clientHeight;if(!w||!h)return;
- const d=Math.min(1.5,devicePixelRatio);
- if(skyCanvas.width!==Math.floor(w*d)||skyCanvas.height!==Math.floor(h*d)){skyCanvas.width=w*d;skyCanvas.height=h*d}
- const g=skyCtx;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
- for(let i=0;i<75;i++){g.fillStyle=i%5?'#9989fe60':'#fff9';g.fillRect(i*139%w,i*59%h,1.5,1.5)}
- const nodes=sky.querySelectorAll('button');
- for(let ring=0;ring<3;ring++){
-  const y=h*(.18+ring*.32),r=w*.35;
-  g.strokeStyle='#b1a8ff52';g.beginPath();g.ellipse(w/2,y,r,h*.105,0,0,Math.PI*2);g.stroke();
-  for(let j=0;j<3;j++){
-   const el=nodes[ring*3+j];if(!el)continue;
-   const t=skyAngle*(1+ring*.15)+ring+2*Math.PI*j/3,z=Math.sin(t);
-   el.style.left=w/2+r*Math.cos(t)+'px';el.style.top=y+h*.105*z+'px';
-   el.style.transform='translate(-50%,-50%) scale('+(1+.13*z)+')';
-   el.style.zIndex=String(Math.round(5+z*4));el.style.opacity=.85+.15*z;
-  }
- }
-}
-function runSky(now){
- skyFrame=0;
- if(!skyVisible||sky.hidden||activeLab!=='markets'||!$('mLab').classList.contains('open'))return;
- if(now-skyLast>45){
-  if(motionAllowed()&&dragX===null&&!sky.matches(':hover,:focus-within'))skyAngle+=Math.min(now-skyLast,80)*.00021;
-  drawSky();skyLast=now
- }
- if(motionAllowed())skyFrame=requestAnimationFrame(runSky)
-}
-function startSky(){cancelAnimationFrame(skyFrame);drawSky();skyFrame=requestAnimationFrame(runSky)}
-function skyRows(rows){
- const top=rows.slice(0,9);
- if(sky.dataset.keys!==JSON.stringify(top.map(m=>m.name))){
-  sky.dataset.keys=JSON.stringify(top.map(m=>m.name));sky.querySelectorAll('button').forEach(b=>b.remove());
-  for(const m of top){const b=document.createElement('button');b.dataset.market=m.name;b.textContent=m.short;sky.append(b)}
- }
- sky.querySelectorAll('button').forEach((b,i)=>{
-  const m=top[i];b.className=chg(m)>=0?'up':'dn';b.title=m.name+' · '+pct(chg(m));b.setAttribute('aria-label',b.title)
- });
- startSky()
-}
-sky.onclick=e=>{const n=e.target.closest('button')?.dataset.market;if(n&&M[n]){closeModal('mLab');hideHero(true);select(n);setView(marketView())}};
-sky.onpointerdown=e=>{if(e.target===skyCanvas){dragX=e.clientX;sky.setPointerCapture(e.pointerId)}};
-sky.onpointermove=e=>{if(dragX!==null){skyAngle+=(e.clientX-dragX)*.009;dragX=e.clientX;drawSky()}};
-sky.onlostpointercapture=()=>dragX=null;
-$('skyToggle').onclick=()=>{sky.hidden=!sky.hidden;$('skyToggle').textContent=sky.hidden?'Show market universe':'Hide market universe';$('skyToggle').setAttribute('aria-expanded',!sky.hidden);startSky()};
-new IntersectionObserver(([e])=>{skyVisible=e.isIntersecting;startSky()}).observe(sky);
-new ResizeObserver(drawSky).observe(sky);
-document.addEventListener('visibilitychange',startSky);osMotion.addEventListener('change',startSky);
-new MutationObserver(startSky).observe(rootUI,{attributes:true,attributeFilter:['class']});
-
 /* ---------- boot ---------- */
 let marketReady=null,terminalStarted=false;
 async function startTerminal(){
@@ -2035,7 +2003,7 @@ async function startTerminal(){
  setTimeout(checkLiveDuel,1500)
 }
 async function init(){
- holoCard();commandInit();
+ holoCard();galaxyInit();commandInit();
  paintAcct();refreshAll();
  marketReady=loadAll();hideHero(false);
  const query=new URLSearchParams(location.search),action=query.get('open'),wanted=query.get('symbol');

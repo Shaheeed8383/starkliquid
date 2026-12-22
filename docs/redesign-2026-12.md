@@ -53,3 +53,12 @@ Real Hyperliquid data with this build, Safari/iOS, closing a trade, History and 
 - The trade exists only on the page. Nothing is sent to Stark Liquid or saved. "Try a demo trade" at the top now scrolls here; if prices cannot load, that link opens the terminal as before.
 - Orders and closing pause when prices stop. Coming back to the tab checks whether the trade would have been liquidated meanwhile.
 - Home page styles and scripts now get a new address with each change (`npm run build:terminal`).
+
+## Galaxy, masks, chart lines and picker (22 December 2026)
+
+- **Indicators menu:** the toolbar was hiding everything below it, so the menu opened unseen. It now shows, with on/off switches, and stays on screen at every size.
+- **Market galaxy** (`src/galaxy.js`): every live market is a star. Size is 24h volume, colour is 24h change, and stars brighten when prices tick. Opens from the ✦ button, the market picker and the Observatory. It replaces the old nine-coin universe.
+- **Market picker:** Volume, Hot, Gainers, Losers and A–Z, mini charts of the last day, arrow keys and Enter. Mini charts load only for rows on screen, at most 36 a minute.
+- **Pull lines** (`src/chart-lines.js`): drag take profit and stop loss on the chart. Letting go saves through the existing `tpsl` request. Levels cannot be dropped past the price or liquidation.
+- **Evolving masks** (`src/mask-rank.js`): 1 point per closed trade (up to 5 a day) and 5 points for a day that ends in profit, over the last 60 trading days. Ranks are worked out on the device and shown only to the owner, or on a card they share, so they cannot link daily codenames.
+- **Liquidation moment:** the chart cracks and falls, and the mask shatters and rebuilds. Clicks pass through. It is skipped when reduced motion is on.
