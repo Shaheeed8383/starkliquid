@@ -9,5 +9,8 @@ const name='terminal-'+createHash('sha256').update(code).digest('hex').slice(0,1
 writeFileSync('public/assets/'+name,code);
 const page=readFileSync('public/terminal.html','utf8');
 if(!/terminal-[a-f0-9]+\.js/.test(page))throw Error('Terminal script reference missing');
-writeFileSync('public/terminal.html',page.replace(/terminal-[a-f0-9]+\.js/,name));
+// Styles get a new address with each change, so a new page never loads with old saved styles.
+const css=createHash('sha256').update(readFileSync('public/assets/pro-desk.css')).digest('hex').slice(0,10);
+if(!/pro-desk\.css(\?v=[a-f0-9]+)?"/.test(page))throw Error('Terminal styles reference missing');
+writeFileSync('public/terminal.html',page.replace(/terminal-[a-f0-9]+\.js/,name).replace(/pro-desk\.css(\?v=[a-f0-9]+)?"/,'pro-desk.css?v='+css+'"'));
 console.log(name);

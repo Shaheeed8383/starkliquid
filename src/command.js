@@ -101,7 +101,7 @@ const cmdScore=c=>({none:-1,unknown:0,unclear:1,help:1,cancel:1,page:2,show:2,ex
 
 /* ---- the panel ---- */
 const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
+const MIC='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg>';
 let cmdRec=null,cmdPlan=null,cmdTimer=0,cmdLocal=false,cmdReady=0;
 const voiceAllowed=()=>{try{return localStorage.getItem('sl_voice')==='1'}catch{return false}};
 const cmdKey=short=>{const c=Object.values(M).filter(m=>m.short===short).sort((a,b)=>(b.vol||0)-(a.vol||0))[0];return c?.name};
