@@ -138,3 +138,4 @@ h1 em{white-space:nowrap}
 .enterShadow{position:fixed;inset:0;z-index:99;width:100vw;height:100dvh}
 @media(max-width:620px){.streams{top:72px;height:860px;-webkit-mask-image:linear-gradient(#0000,#0006 14%,#0006 46%,#000 58%,#000 74%,#0000);mask-image:linear-gradient(#0000,#0006 14%,#0006 46%,#000 58%,#000 74%,#0000)}.liveStrip{gap:6px 16px;margin-top:20px}}
 @media(prefers-reduced-motion:reduce){.streams,.maskLive{display:none}.archFrame.isLive img{visibility:visible}}
+@media(min-width:621px) and (max-width:1240px){.heroArt .receipt{bottom:-34px;width:min(290px,76%);padding:12px 14px 10px}}

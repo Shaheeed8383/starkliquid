@@ -250,7 +250,7 @@ function start() {
 
 /* ---------- enter the shadow ---------- */
 let entering = null;
-function leave() { entering?.remove(); entering = null }
+function leave() { entering?.remove(); entering = null; $('.heroArt').style.opacity = '' }
 async function enter(href) {
   const cv = document.createElement('canvas'), r = Math.min(devicePixelRatio || 1, 1.5), W = innerWidth, H = innerHeight;
   cv.className = 'enterShadow'; cv.width = Math.round(W * r); cv.height = Math.round(H * r); cv.setAttribute('aria-hidden', 'true');
@@ -295,6 +295,7 @@ async function enter(href) {
     if (!gone && t > .45) { gone = true; location.assign(href) }
     if (t < 1) requestAnimationFrame(frame);
   }
+  if (seen) $('.heroArt').style.cssText = 'opacity:0;animation:none';
   requestAnimationFrame(frame);
   setTimeout(() => { if (entering === cv) leave() }, 9000);
 }
