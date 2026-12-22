@@ -321,7 +321,7 @@ function paintBadge(el,m){
  const mt=METAL[sym(m)];
  if(mt&&m.dex&&!localLogo(m)){el.textContent=mt[0];el.classList.add('mt');el.style.setProperty('--m1',mt[1]);el.style.setProperty('--m2',mt[2]);return}
  const core=!m.dex&&m.cat==='crypto'?CORE_LOGOS[sym(m)]:null;
- if(core){el.innerHTML=core;el.classList.remove('fallback');el.classList.add('has');return}
+ if(core){el.innerHTML=ownIds(core);el.classList.remove('fallback');el.classList.add('has');return}
  const src=localLogo(m);
  el.textContent=sym(m).slice(0,3);
  el.classList.add('fallback');
@@ -507,7 +507,7 @@ const paintBookSoon=()=>{if(bookRaf||bookTimer)return;const wait=Math.max(0,250-
 function paintBook(){
   if(innerWidth<=760&&['markets','trade','pos'].includes(document.body.dataset.v)&&!$('center').classList.contains('bookView'))return;
   if(!book){$('asks').innerHTML=$('bids').innerHTML='<p class="empty">Loading…</p>';$('sprPx').textContent='—';$('sprPct').textContent='';return}
-  const N=innerWidth<=1400?6:8,step=bookLevel().step,show=v=>v.toLocaleString('en-US',{minimumFractionDigits:stepDigits(step),maximumFractionDigits:stepDigits(step)});
+  const N=bookRows(),step=bookLevel().step,show=v=>v.toLocaleString('en-US',{minimumFractionDigits:stepDigits(step),maximumFractionDigits:stepDigits(step)});
   const group=(levels,side)=>{const bins=new Map;for(const l of levels){const px=(side==='a'?Math.ceil(+l.px/step-1e-6):Math.floor(+l.px/step+1e-6))*step,key=px.toFixed(8),v=bins.get(key)||{px,sz:0};v.sz+=+l.sz;bins.set(key,v)}return [...bins.values()].sort((a,b)=>side==='a'?a.px-b.px:b.px-a.px).slice(0,N)};
   const asks=group(book[1],'a'),bids=group(book[0],'b');
   let ca=0,cb=0;const aT=asks.map(l=>ca+=+l.sz),bT=bids.map(l=>cb+=+l.sz),mx=Math.max(ca,cb)||1;

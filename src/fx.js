@@ -27,6 +27,8 @@ function maskSvg(name,size=22){
  const half=`<path d="${hood}" fill="url(#${id}h)"/><path d="${hood.slice(0,-1)}" fill="none" stroke="${light}" stroke-opacity=".5" stroke-width="1.3"/><path d="${face}" fill="#050408" transform="translate(-3.5 -3.4) scale(1.07)"/><path d="${face}" fill="url(#${id}f)"/>${mark?`<path d="${mark}" fill="none" stroke="${ink}" stroke-opacity=".62" stroke-width="1.8" stroke-linecap="round"/>`:''}<path d="${MASK_EYES[eye]}" fill="${MASK_FILLED.has(eye)?ink:'none'}" stroke="${ink}" stroke-width="${MASK_FILLED.has(eye)?1:3.4}" stroke-linecap="round" stroke-linejoin="round"/>`;
  return `<svg class="maskId" xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${id}h" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${deep}"/><stop offset=".55" stop-color="#1a1524"/><stop offset="1" stop-color="#0a0810"/></linearGradient><linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p0}"/><stop offset="1" stop-color="${p1}"/></linearGradient></defs><g>${half}</g><g transform="translate(100 0) scale(-1 1)">${half}</g></svg>`;
 }
+// Repeated logos need their own gradient ids, or they turn blank when the first copy is hidden.
+const ownIds=svg=>{const n='_'+(++maskUid);return svg.replace(/\bid="([^"]+)"/g,(_,id)=>`id="${id+n}"`).replace(/url\(#([^)]+)\)/g,(_,id)=>`url(#${id+n})`)};
 const maskTone=name=>MASK_TONES[maskHash(name)(MASK_TONES.length)][0];
 async function maskImage(name,size){
  const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(maskSvg(name,size));
@@ -161,6 +163,12 @@ function bookSteps(){
  bookTick=0;bookLevel();const sel=$('bookGrouping');
  sel.replaceChildren(...BOOK_ASKS.map(([m],i)=>{const o=document.createElement('option'),v=(bookTick||1)*m;o.value=String(i);o.textContent=v.toLocaleString('en-US',{minimumFractionDigits:stepDigits(v),maximumFractionDigits:8});return o}));
  sel.selectedIndex=bookPick;
+}
+/* As many rows as fit while the last five trades stay in view. */
+function bookRows(){
+ const room=$('bookDetails').clientHeight-48;
+ if(innerWidth<=760||room<200)return innerWidth<=1400?6:8;
+ return Math.max(4,Math.min(12,Math.floor((room-238)/52)));
 }
 /* Big resting orders glow. Heat is relative to the other levels on screen. */
 function bookHeat(levels){
