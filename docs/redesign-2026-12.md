@@ -70,3 +70,13 @@ Real Hyperliquid data with this build, Safari/iOS, closing a trade, History and 
 - "What does 100× feel like?" (`public/assets/home-break.js`) is a labelled example of a 1% move at 100×, 20× or 5×. The weekly count below it is real Hyperliquid data.
 - Total traders is no longer shown on the home page. The Stats page still has it.
 - Shared links use `og-shadow.jpg` (79 KB). It appears once the live site is updated.
+
+## Shadow Zone and sound (22 December 2026)
+
+- **Shadow Zone** (`src/shadow-zone.js`): loads seven days of real five-minute prices for the open market. For every moment in that week it measures how far the price went in the next hour or day.
+- The order panel shows the share of those moments that would have reached this order's liquidation (or its stop loss, if one is set). The windows overlap, so a day view holds about seven separate days. The text says it is not a prediction.
+- The chart draws the same data as a cloud beside the last candle. The cloud covers the chosen hour or day, not the chart's own time axis. It can be hidden in Indicators.
+- Markets with less than about a day of prices show "Not enough price history".
+- The order button now stays at the bottom of the panel on computers and tablets.
+- **Sound** (`public/assets/sound.js`): a low hum, a glass crack and a seal click, made in the browser. One switch covers both pages (`sl_sound`) and is off by default. This also turns off the older trade beeps, which used to be on by default.
+- The hum stops when the tab is hidden and rises slightly as an open trade nears liquidation.

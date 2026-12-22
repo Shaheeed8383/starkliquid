@@ -13,14 +13,14 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Stark Liquid · Private paper trading"><meta name="twitter:description" content="Free paper trading on live markets, with private daily aliases and receipt proofs."><meta name="twitter:image" content="https://starkliquid.starkliquid.workers.dev/og-shadow.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/home-v3.css?v=42509fe70c">
+<link rel="stylesheet" href="/assets/home-v3.css?v=5c2bd185a4">
 </head>
 <body>
 <div class="shell">
 <header class="header">
   <a class="brand" href="/" aria-label="Stark Liquid home"><img src="/assets/logo-transparent.webp" width="32" height="32" alt=""><span>STARK LIQUID</span></a>
   <nav class="desktopNav" aria-label="Main navigation"><a href="/terminal?open=markets">Markets</a><a href="/terminal?open=duels">Challenges</a><a href="/terminal?open=proof">Proof</a><a href="/learn">Learn</a></nav>
-  <a class="login" href="/terminal?open=login">Log in</a>
+  <div class="headEnd"><button type="button" class="soundBtn" id="soundBtn" aria-label="Sound" aria-pressed="false" title="Sound is off" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="sOn" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="sOff" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><a class="login" href="/terminal?open=login">Log in</a></div>
   <details class="mobileNav"><summary aria-label="Open navigation menu"><span></span><span></span></summary><nav aria-label="Mobile navigation"><a href="/terminal?open=markets">Markets</a><a href="/terminal?open=duels">Challenges</a><a href="/terminal?open=proof">Proof</a><a href="/learn">Learn</a></nav></details>
 </header>
 
@@ -89,7 +89,7 @@ fetch('/api/public/stats',{headers:{accept:'application/json'}}).then(response=>
   document.querySelector('[data-stat="receiptsAnchored"]').textContent=Number(data.receiptsAnchored).toLocaleString();
   document.querySelector('#platformStats').hidden=false;
 }).catch(()=>{document.querySelector('#platformStats').hidden=true});
-import('/assets/home-fx.js?v=a026de2e19').catch(()=>{});
+import('/assets/home-fx.js?v=a6ea575516').catch(()=>{});
 </script>
 </body>
 </html>

@@ -15,6 +15,10 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-of
 .desktopNav{display:flex;align-items:center;justify-content:center;gap:35px;white-space:nowrap}
 .desktopNav a{font-size:14px;font-weight:400;color:var(--muted);transition:color .18s ease}
 .desktopNav a:hover,.footerBrand:hover{color:var(--text)}
+.headEnd{justify-self:end;display:flex;align-items:center;gap:12px}
+.soundBtn{display:grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(236,232,242,.16);border-radius:50%;background:none;color:var(--muted);cursor:pointer;transition:color .2s ease,border-color .2s ease}
+.soundBtn[hidden]{display:none}.soundBtn svg{width:18px;height:18px}.soundBtn:hover{color:var(--text);border-color:#ece8f250}
+.soundBtn[aria-pressed=true]{color:#cdbdf2;border-color:#cdbdf280}.soundBtn[aria-pressed=false] .sOn,.soundBtn[aria-pressed=true] .sOff{display:none}
 .login{justify-self:end;border:1px solid rgba(236,232,242,.22);border-radius:999px;padding:8px 20px;color:var(--text);font-size:13px;font-weight:400;transition:background .2s ease,border-color .2s ease}
 .login:hover,.buttonOutline:hover{background:#ece8f20b;border-color:#ece8f250}
 .mobileNav{display:none;position:relative;justify-self:end}

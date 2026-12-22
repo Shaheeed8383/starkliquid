@@ -584,8 +584,8 @@ if(LC){
     toggle(store[id]??(id!=='sma50'));
     $(id).onclick=()=>{store[id]=$(id).getAttribute('aria-pressed')!=='true';toggle(store[id]);save()}
   }
-  glowMount();
-  $('fit').onclick=()=>{cs.priceScale().applyOptions({autoScale:true});chart.timeScale().fitContent()};
+  glowMount();zoneMount();
+  $('fit').onclick=()=>{cs.priceScale().applyOptions({autoScale:true});chart.timeScale().fitContent();requestAnimationFrame(zoneSpace)};
   const marks=new Map();let drawn=[],drawing=false;
   function arm(on){drawing=on;$('level').textContent=on?'Tap the chart':'Mark a price';$('level').setAttribute('aria-pressed',String(on))}
   function paintLevels(){drawn.forEach(l=>cs.removePriceLine(l));drawn=(marks.get(cur)||[]).map(price=>cs.createPriceLine({price,color:'#caa1ff',lineWidth:1,lineStyle:2,axisLabelVisible:true}));$('undoLevel').hidden=!drawn.length}
@@ -712,7 +712,7 @@ function setAll(){
   emaArr=[];candles.forEach((c,i)=>emaArr.push(i?c.c*K+emaArr[i-1]*(1-K):c.c));
   sma.setData(candles.slice(49).map((_,i)=>avg50(i+49)));cs.setData(candles.map(bar));vs.setData(candles.map(vbar));
   es.setData(candles.map((c,i)=>({time:T(c),value:emaArr[i]})).slice(20));
-  chart.timeScale().scrollToRealTime();lineKey='-';syncLines();legend(null);glowPrice();
+  chart.timeScale().scrollToRealTime();if(candles.length)requestAnimationFrame(zoneSpace);lineKey='-';syncLines();legend(null);glowPrice();
 }
 function updLast(){
   if(!cs||!candles.length)return;const i=candles.length-1,c=candles[i];
@@ -820,7 +820,7 @@ function calc(){
   const t=ticket();if(!t){if(feedIsStale){go.disabled=true;go.textContent='Price feed paused'}return} syncChartDraft(t);
   const signature=[cur,side,t.col,t.lev,levMax,t.entry,t.liq,t.isLim,t.lim,t.marketable,t.fee,t.tp,t.sl,t.err,busy,a?.bal,go.disabled].join('|');
   if(calc.signature===signature)return;
-  calc.signature=signature;
+  calc.signature=signature;zonePaint(t);
   $('sSz').textContent=usd(t.col*t.lev);$('sEn').textContent=fmtP(t.entry)+(t.isLim&&!t.marketable?' (limit)':' (est.)');$('sLq').textContent=fmtP(t.liq);
   $('sDs').textContent=(100/t.lev).toFixed(3)+'%';$('sMx').textContent=usd(t.col*MAXWIN);$('sFee').textContent=usd(t.fee);
   const riskMove=Math.abs(t.liq-t.entry),riskPct=(riskMove/t.entry*100),riskDigits=riskPct<1?2:1;
@@ -892,7 +892,7 @@ $('journalSave').onclick=async()=>{if(!currentJournalId)return;const ok=await sr
 $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;qa('#tabs [data-t]').forEach(x=>x.classList.toggle('on',x===b));renderTbl(true)};
 $('closeAll').onclick=()=>{if(A())srv('closeAll',{})};
 $('chartQuickExits').onclick=e=>{const b=e.target.closest('[data-exit]');if(!b)return;const id=+b.dataset.exit,p=A()?.pos.find(x=>x.id===id&&x.m===cur);if(!p)return toast('Position already closed');b.disabled=true;srv('close',{id,frac:1},'Position exited at market').finally(()=>{if(b.isConnected)b.disabled=false})};
-function refreshAll(){lineKey='-';calc();renderTbl(true);syncLines();renderList&&Object.keys(M).length&&renderList();$('snd').checked=store.snd!==false}
+function refreshAll(){lineKey='-';calc();renderTbl(true);syncLines();renderList&&Object.keys(M).length&&renderList()}
 
 /* ---------- PnL card ---------- */
 
@@ -1102,14 +1102,13 @@ $('mpShare').onclick=()=>{const p=curPos();if(p){closeModal('mPos');shareFrom('p
 /* ---------- sound ---------- */
 let actx=null;
 function beep(kind){
-  if(store.snd===false)return;
+  if(!sfx?.on())return;
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
     const S={open:[[660,.06],[880,.09]],fill:[[740,.06],[990,.09]],win:[[660,.07],[880,.07],[1320,.14]],loss:[[392,.1],[294,.16]],liq:[[200,.12],[130,.3]]}[kind]||[[600,.08]];
     let t=actx.currentTime;S.forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type=kind==='liq'?'triangle':'sine';o.frequency.value=f;
       g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.1,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.03);t+=d*.85});
   }catch(e){}
 }
-$('snd').onchange=()=>{store.snd=$('snd').checked;save();if(store.snd)beep('open')};
 
 /* ---------- refill, export, shortcuts ---------- */
 $('refill').onclick=()=>{if(A())srv('refill',{},'Refilled to $10,000')};
@@ -1303,7 +1302,7 @@ function applyServer(acc){
   const newH=acc.hist.filter(h=>!seenH.has(h.id)),newP=acc.pos.filter(p=>!seenP.has(p.id));
   if(prev.hist){newH.slice(0,3).forEach(h=>{const s=M[h.m]?.short||h.m.split(':').pop();beep(h.why==='liq'?'liq':h.pnl>=0?'win':'loss');
     toast(h.why==='liq'?`${s} ${lx(h.lev)} liquidated: ${usd(h.pnl)}`:`${WHY[h.why]||'Closed'}${h.part?' '+Math.round(h.part*100)+'%':''} ${s}: ${sgnUsd(h.pnl)}`)});
-    if(newP.length&&!newH.length){beep('open');confirmFill(newP[0])}
+    if(newP.length&&!newH.length){newP[0].seal?sfx?.play('seal'):beep('open');confirmFill(newP[0])}
     if(!newH.some(h=>h.why==='liq'))sealMoment(newH.find(h=>h.seal&&!h.part))}
   if(prev.hist){if(newH.some(h=>h.why==='liq'))liqFx(newH.filter(h=>h.why==='liq'));else if(newH.some(h=>h.why==='tp'||h.why==='cap'||(h.pnl>0&&h.pnl>=h.col)))confetti()}
   paintAcct();lineKey='-';tblKey='';tick();renderTbl(true);if($('mPos').classList.contains('open'))paintManage();
@@ -1806,7 +1805,7 @@ function updateQuote(el,label,m){
  const up=m.px>old;
  state.effect=el.animate([{color:up?'#82ffd5':'#ff96ac',translate:up?'0 3px':'0 -3px',opacity:.78},{translate:'0 0',opacity:1}],{duration:245,easing:'cubic-bezier(.2,.75,.25,1)'});
 }
-function liqFx(list=[]){liquidationMoment(list);document.body.classList.remove('liq');void document.body.offsetWidth;document.body.classList.add('liq');setTimeout(()=>document.body.classList.remove('liq'),950)}
+function liqFx(list=[]){sfx?.play('crack');liquidationMoment(list);document.body.classList.remove('liq');void document.body.offsetWidth;document.body.classList.add('liq');setTimeout(()=>document.body.classList.remove('liq'),950)}
 function confetti(n=80){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||!document.body.animate)return;
   const old=$('tradeCelebration');if(old)old.remove();

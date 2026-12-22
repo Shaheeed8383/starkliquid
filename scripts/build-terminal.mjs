@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {transformSync} from 'esbuild';
 const main=readFileSync('src/terminal.js','utf8');
 if(main.split('/*@fx*/').length!==2)throw Error('Effects marker missing');
-const source=main.replace('/*@fx*/',()=>['fx','mask-rank','chart-lines','galaxy','command'].map(f=>readFileSync(`src/${f}.js`,'utf8')).join('\n'));
+const source=main.replace('/*@fx*/',()=>['fx','mask-rank','chart-lines','galaxy','command','shadow-zone'].map(f=>readFileSync(`src/${f}.js`,'utf8')).join('\n')).replace('sound.js?v=0',()=>'sound.js?v='+createHash('sha256').update(readFileSync('public/assets/sound.js')).digest('hex').slice(0,10));
 const code=transformSync(source,{minify:true,target:'es2022',legalComments:'none'}).code;
 const name='terminal-'+createHash('sha256').update(code).digest('hex').slice(0,16)+'.js';
 writeFileSync('public/assets/'+name,code);
@@ -17,4 +17,4 @@ console.log(name);
 
 // The same for the home page files.
 const stamp=(file,ref)=>{const v=createHash('sha256').update(readFileSync('public/assets/'+ref)).digest('hex').slice(0,10),text=readFileSync(file,'utf8'),next=text.replace(new RegExp(ref.replace('.','\\.')+'\\?v=[a-f0-9]+'),ref+'?v='+v);if(!text.includes(ref+'?v='))throw Error(ref+' reference missing');writeFileSync(file,next)};
-stamp('public/assets/home-fx.js','home-demo.js');stamp('public/assets/home-fx.js','home-break.js');stamp('public/index.html','home-fx.js');stamp('public/index.html','home-v3.css');
+stamp('public/assets/home-fx.js','sound.js');stamp('public/assets/home-break.js','sound.js');stamp('public/assets/home-fx.js','home-demo.js');stamp('public/assets/home-fx.js','home-break.js');stamp('public/index.html','home-fx.js');stamp('public/index.html','home-v3.css');

@@ -1,5 +1,6 @@
 // "What does 100x feel like?" An example move, clearly labelled, starting from the live BTC price.
 // The weekly count underneath is real Hyperliquid data. Nothing is sent to Stark Liquid.
+let sfx = null; if (typeof window !== 'undefined') import('/assets/sound.js?v=9f441bc75d').then(m => sfx = m).catch(() => { });
 const COL = 1000, MOVE = 1, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const cash = v => '$' + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
 export const lossAt = (lev, move) => Math.min(COL, COL * lev * move / 100);
@@ -52,7 +53,7 @@ export function mountBreak(box, market, still) {
   }
   function end() {
     state = 'over'; go.disabled = false;
-    const loss = lossAt(lev, MOVE), out = loss >= COL;
+    const loss = lossAt(lev, MOVE), out = loss >= COL; sfx?.play('crack', out ? 1 : .12 + loss / COL);
     if (out) { if (!still) smash(); box.classList.add('gone') } else { cracks = still ? 0 : .12 + loss / COL * 1.1; draw(1); box.classList.add('held') }
     say.innerHTML = out ? '<b>Gone.</b> BTC moved just 1%, and at 100× that was all of your $1,000.' : `<b>Still in.</b> The same 1% move cost you ${cash(loss)}. You keep ${cash(COL - loss)}.`;
     go.textContent = 'Put it back';

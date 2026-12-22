@@ -335,7 +335,8 @@ function enterLinks() {
   addEventListener('pageshow', e => { if (e.persisted) leave() });
 }
 
-import('/assets/home-break.js?v=d97f050556').then(m => m.mountBreak($('#glass'), market, still)).catch(() => { });
+import('/assets/sound.js?v=9f441bc75d').then(m => m.button($('#soundBtn'))).catch(() => { });
+import('/assets/home-break.js?v=4d8c43fbe0').then(m => m.mountBreak($('#glass'), market, still)).catch(() => { });
 import('/assets/home-demo.js?v=e53c1248d1').then(m => m.mountDemo($('#demo'), market, still)).catch(() => { });
 loadMarkets().catch(() => { });
 setInterval(() => { if (!document.hidden) loadMarkets().catch(() => { }) }, 60000);

@@ -93,6 +93,7 @@ function glowFrame(now){
  const dt=Math.min(.1,(now-glow.last)/1000);glow.last=now;
  const still=fxStill();
  if(glow.y==null||still||Math.abs(glow.y-target)>h*.5)glow.y=target;else glow.y+=(target-glow.y)*(1-Math.exp(-dt*11));
+ zoneDraw(g,w,h,hx);
  const moving=Math.abs(glow.y-target)>.3,y=glow.y,rgb=end.c>=end.o?'127,216,176':'240,138,138';
  const pts=[];
  for(let i=Math.max(0,n-26);i<n-1;i++){const X=ts.timeToCoordinate(T(candles[i])),Y=cs.priceToCoordinate(candles[i].c);if(X!=null&&Y!=null)pts.push([X,Y])}
@@ -128,7 +129,7 @@ function paintDanger(){
  }
  // 1 at entry, 0 at liquidation. Nothing shows until half of the room is gone.
  const level=worst?Math.min(1,Math.max(0,(.5-worst.left)/.5)):0;
- box.style.setProperty('--danger',level.toFixed(3));
+ sfx?.tension(level);box.style.setProperty('--danger',level.toFixed(3));
  box.classList.toggle('beat',level>.6);
  $('dangerPill').hidden=!level;
  const stepNow=level<=0?0:level<.6?1:level<.85?2:3;
@@ -224,5 +225,5 @@ async function sealMoment(h){
  // It ends by flying into the History tab.
  const to=document.querySelector('#tabs [data-t=hist]')?.getBoundingClientRect();
  if(to?.width){box.style.setProperty('--fx',to.left+to.width/2-innerWidth/2+'px');box.style.setProperty('--fy',Math.min(innerHeight,to.top+to.height/2)-innerHeight*.44+'px')}
- document.body.append(box);setTimeout(()=>box.remove(),3700);
+ document.body.append(box);setTimeout(()=>{if(box.isConnected)sfx?.play('seal')},1800);setTimeout(()=>box.remove(),3700);
 }
