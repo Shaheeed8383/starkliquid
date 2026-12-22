@@ -98,7 +98,7 @@ test('Public stats are cached and expose aggregates without account details',asy
  assert.equal(response.status,200);assert.match(response.headers.get('cache-control'),/s-maxage=300/);
  for(const key of ['totalTraders','dailyActiveTraders','weeklyActiveTraders','totalTrades','receiptsAnchored','latestMainnetAnchors'])assert.ok(key in stats);
  assert.equal('rows' in stats,false);assert.equal('account' in stats,false);
- assert.ok(Array.isArray(stats.latestMainnetAnchors));
+ assert.ok(Array.isArray(stats.latestMainnetAnchors));assert.ok(Array.isArray(stats.latestAnchors));
 });
 test('Weekly and monthly leaderboards include recent closed paper trades without identifiers',async()=>{
  const player=await token('period-player');const p=(await call('open',player,order)).account.pos[0];await call('close',player,{id:p.id});

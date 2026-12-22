@@ -684,10 +684,10 @@ async function publicStats(){
   }
   const anchorStore=store('anchors'),anchorKeys=[];
   for await(const page of anchorStore.list({paginate:true}))anchorKeys.push(...page.blobs.map(x=>x.key));
-  const mainnet=[];let receiptsAnchored=0;
-  for(const key of anchorKeys){const a=await anchorStore.get(key,{type:'json'});if(a?.status!=='confirmed')continue;receiptsAnchored+=+a.count||0;if(a.network==='mainnet'&&a.tx)mainnet.push({batch:a.batch,count:+a.count||0,transaction:a.tx,url:explorerFor('mainnet')+'/tx/'+encodeURIComponent(a.tx),timestamp:+a.t||0})}
+  const mainnet=[],recent=[];let receiptsAnchored=0;
+  for(const key of anchorKeys){const a=await anchorStore.get(key,{type:'json'});if(a?.status!=='confirmed')continue;receiptsAnchored+=+a.count||0;const net=a.network||STARK.network;if(a.tx&&explorerFor(net))recent.push({batch:String(a.batch),count:+a.count||0,network:net,url:explorerFor(net)+'/tx/'+encodeURIComponent(a.tx)});if(a.network==='mainnet'&&a.tx)mainnet.push({batch:a.batch,count:+a.count||0,transaction:a.tx,url:explorerFor('mainnet')+'/tx/'+encodeURIComponent(a.tx),timestamp:+a.t||0})}
   mainnet.sort((a,b)=>b.timestamp-a.timestamp);
-  const data={generatedAt:now,totalTraders:accountKeys.length,dailyActiveTraders,weeklyActiveTraders,totalTrades,receiptsAnchored,latestMainnetAnchors:mainnet.slice(0,10)};
+  const data={generatedAt:now,totalTraders:accountKeys.length,dailyActiveTraders,weeklyActiveTraders,totalTrades,receiptsAnchored,latestMainnetAnchors:mainnet.slice(0,10),latestAnchors:recent.sort((a,b)=>b.batch.localeCompare(a.batch)).slice(0,10)};
   publicStatsCache={at:now,data};
   return new Response(JSON.stringify(data),{headers:{'content-type':'application/json','cache-control':'public, max-age=60, s-maxage=300, stale-while-revalidate=300'}});
 }

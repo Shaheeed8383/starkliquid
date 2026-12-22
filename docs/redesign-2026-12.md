@@ -94,3 +94,9 @@ Real Hyperliquid data with this build, Safari/iOS, closing a trade, History and 
 - `public/assets/mask.js` is generated from `src/fx.js` by the build, so the home page and terminal draw the same masks. Do not edit it by hand.
 - The name is never sent or stored. The card and stamp say "demo". Liquidated demo trades are not stamped.
 - With reduced motion on, the mask changes without particles or the stamp animation.
+
+## Before launch (22 December 2026)
+
+- About, Stats and Receipt pages share `public/assets/page.css` and match the home page. The empty builder, email and X boxes are gone from About.
+- `/api/public/stats` also returns `latestAnchors` (the last ten confirmed batches on any network), so the Stats list agrees with the receipt count. `latestMainnetAnchors` is unchanged.
+- Phones: the terminal page now grows with its content. On short screens an open position, and its Close button, used to be cut off.

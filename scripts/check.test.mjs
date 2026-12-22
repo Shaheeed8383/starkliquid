@@ -164,3 +164,9 @@ test('The home page name stays on the page and makes the same mask as the termin
  for(const n of ['Nova','Lunar Echo','<b>'])assert.equal(maskSvg(n,40).replace(/mk\d+/g,''),own(n,40).replace(/mk\d+/g,''))
  assert.doesNotMatch(maskSvg('<script>x',40),/script/);assert.match(src,/Demo trade, practice money/)
 })
+
+test('Public pages have no placeholders and the stats list matches the count',()=>{
+ for(const f of ['about','stats','receipt','index']){const s=readFileSync(`public/${f}.html`,'utf8');assert.doesNotMatch(s,/YOUR_|\[YOUR|\[ADD|replace YOUR/)}
+ assert.match(readFileSync('public/stats.html','utf8'),/s\.latestAnchors/)
+ for(const f of ['netlify/functions/api.mjs','cloudflare/api-bundle.mjs'])assert.match(readFileSync(f,'utf8'),/latestAnchors: ?recent\.sort/)
+})

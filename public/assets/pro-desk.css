@@ -954,3 +954,9 @@ to{opacity:1;transform:none}
 /* The order button stays in reach while the panel scrolls */
 @media(min-width:768px){:is(html,#sl) body #tr .tradeDock{position:sticky;bottom:-18px;margin-bottom:-18px;z-index:6;padding:14px 0 18px;background:linear-gradient(#0000,var(--bg) 14px)!important}
 }
+/* Phones: the page grows with its content, so an open position is never cut off */
+@media(max-width:767px){:is(html,#sl) body[data-v=trade]{height:auto!important;min-height:100dvh;overflow-x:clip!important;overflow-y:visible!important}
+:is(html,#sl) #tbl .acts .x{min-width:0;padding-inline:6px;white-space:nowrap}
+:is(html,#sl) #tbl .acts{width:100%}
+:is(html,#sl) #tbl td:last-child:has(.acts){display:block;width:100%}
+}

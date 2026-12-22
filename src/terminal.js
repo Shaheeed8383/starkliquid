@@ -1302,7 +1302,9 @@ function applyServer(acc){
   const newH=acc.hist.filter(h=>!seenH.has(h.id)),newP=acc.pos.filter(p=>!seenP.has(p.id));
   if(prev.hist){newH.slice(0,3).forEach(h=>{const s=M[h.m]?.short||h.m.split(':').pop();beep(h.why==='liq'?'liq':h.pnl>=0?'win':'loss');
     toast(h.why==='liq'?`${s} ${lx(h.lev)} liquidated: ${usd(h.pnl)}`:`${WHY[h.why]||'Closed'}${h.part?' '+Math.round(h.part*100)+'%':''} ${s}: ${sgnUsd(h.pnl)}`)});
-    if(newP.length&&!newH.length){newP[0].seal?sfx?.play('seal'):beep('open');confirmFill(newP[0])}
+    if(newP.length&&!newH.length){newP[0].seal?sfx?.play('seal'):beep('open');confirmFill(newP[0]);
+     // On phones, bring the new position and its Close button above the order bar.
+     if(innerWidth<=767&&document.body.dataset.v==='trade')setTimeout(()=>{const card=document.querySelector('#tbl .acts');if(card&&!document.body.classList.contains('fullOrder'))scrollBy({top:Math.max(0,card.getBoundingClientRect().bottom+150-innerHeight),behavior:fxStill()?'auto':'smooth'})},500)}
     if(!newH.some(h=>h.why==='liq'))sealMoment(newH.find(h=>h.seal&&!h.part))}
   if(prev.hist){if(newH.some(h=>h.why==='liq'))liqFx(newH.filter(h=>h.why==='liq'));else if(newH.some(h=>h.why==='tp'||h.why==='cap'||(h.pnl>0&&h.pnl>=h.col)))confetti()}
   paintAcct();lineKey='-';tblKey='';tick();renderTbl(true);if($('mPos').classList.contains('open'))paintManage();
