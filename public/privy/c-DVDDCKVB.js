@@ -1,0 +1,1 @@
+import{Z as e}from"./c-YYPAYEHA.js";import{b as c}from"./c-ELHS7OEO.js";import{e as n}from"./c-7SW4JVF5.js";var o=n(c(),1);var i=({value:l,onChange:r,"aria-label":s})=>(0,o.jsx)("select",{value:l,onChange:r,"aria-label":s,children:e.map((a=>(0,o.jsxs)("option",{value:a.code,children:[a.code," +",a.callCode]},a.code)))});export{i as a};
