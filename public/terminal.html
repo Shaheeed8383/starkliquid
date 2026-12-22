@@ -2,7 +2,7 @@
 <html lang="en" data-skin="Liquid">
 <head>
 <script>try{const t=+sessionStorage.getItem('sl_enter');sessionStorage.removeItem('sl_enter');if(Date.now()-t<15000)document.documentElement.classList.add('arriving')}catch{}</script>
-<script id="terminalBundle" type="application/json" data-src="/assets/terminal-0560e3e07b3f34b2.js"></script>
+<script id="terminalBundle" type="application/json" data-src="/assets/terminal-019bd34426be8cc7.js"></script>
 <script>
 (()=>{
  let pending=null,queued=null,ready=false;
@@ -2193,7 +2193,7 @@ td{border-color:#ffffff10}
 @media(prefers-reduced-motion:reduce){body::before{animation:none!important}}
 @media(forced-colors:active){#tr .tradeDock #go{color:ButtonText!important;background:ButtonFace!important;border:1px solid ButtonText!important}}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/pro-desk.css?v=02cb473415"></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Inter:wght@400;500&display=swap" rel="stylesheet"><link rel="stylesheet" href="/assets/pro-desk.css?v=8792cd60e6"></head>
 <body data-v="trade">
 <div id="hero" hidden>
   <div class="hshade" aria-hidden="true"></div>
@@ -2275,7 +2275,7 @@ td{border-color:#ffffff10}
 
 <div class="tape" aria-hidden="true"><div id="tape"></div></div>
 <div id="duelBar" hidden></div>
-<div id="feedWarning" role="alert" hidden>Live prices are stale. New orders are paused until Hyperliquid updates again.</div>
+<div id="feedWarning" role="alert" hidden>Prices are reconnecting. New orders are paused.</div>
 
 
 <main>
@@ -2536,16 +2536,16 @@ td{border-color:#ffffff10}
     <button class="mx" data-x aria-label="Close">×</button>
     <h2 id="mpT">Manage position</h2>
     <p class="mute" style="margin:0;font-variant-numeric:tabular-nums" id="mpSub"></p>
-    <div class="kp" id="mpKp" style="grid-template-columns:repeat(auto-fit,minmax(105px,1fr))"></div>
+    <div class="kp" id="mpKp"></div>
     <div class="lbl"><span>Close part or all</span></div>
     <div class="chips" id="mpClose"><button data-f=".25">25%</button><button data-f=".5">50%</button><button data-f=".75">75%</button><button data-f="1">Close 100%</button></div>
     <div class="lbl" style="margin-top:16px"><span>Add margin (lowers leverage, moves liquidation away)</span></div>
     <div class="two"><div class="inp"><input id="mpAdd" type="number" min="0" step="any" inputmode="decimal" placeholder="Amount"><span class="mute">USD</span></div><button class="btn" id="mpAddGo">Add margin</button></div>
     <div class="hint num" id="mpAddH"></div>
-    <div class="lbl" style="margin-top:12px"><span>Take profit / stop loss</span><span>leave empty to remove</span></div>
-    <div class="two"><div class="inp"><input id="mpTp" type="number" step="any" inputmode="decimal" placeholder="TP price"></div><div class="inp"><input id="mpSl" type="number" step="any" inputmode="decimal" placeholder="SL price"></div></div>
+    <div class="lbl" style="margin-top:12px"><span>Take profit / stop loss</span></div>
+    <div class="two"><div class="inp"><input id="mpTp" type="number" step="any" inputmode="decimal" placeholder="Take profit"></div><div class="inp"><input id="mpSl" type="number" step="any" inputmode="decimal" placeholder="Stop loss"></div></div>
     <div class="hint" id="mpTsH"></div>
-    <button class="btn" id="mpTsGo" style="width:100%">Save TP / SL</button>
+    <button class="btn" id="mpTsGo" style="width:100%">Save TP / SL</button><p class="mute mpTip">Leave a price empty to remove it.</p>
     <div class="crow"><button class="btn" id="mpFlip">Flip</button><button class="btn" id="mpShare">Share PnL card</button></div>
   </div>
 </div>
@@ -2592,7 +2592,7 @@ td{border-color:#ffffff10}
     <p class="mute" style="margin:0">Challenge a friend for free paper practice. You each get $1,000 in virtual funds, separate from your main balance. Compare results when the clock runs out. No entry fees, stakes, deposits or user funded prizes.</p>
     <div class="dunew"><div class="lbl"><span>Challenge length</span></div>
       <div class="seg" id="duDur"><button data-d="15m">15 min</button><button data-d="1h" class="on">1 hour</button><button data-d="24h">24 hours</button></div>
-      <label class="chk" style="margin-top:12px"><input type="checkbox" id="duDark" checked> <b>Private challenge</b>: neither of you sees the other's trades or score until the clock ends</label>
+      <label class="chk" style="margin-top:12px"><input type="checkbox" id="duDark" checked> <span><b>Private challenge:</b> neither of you sees the other's trades or score until the clock ends</span></label>
       <button class="go" id="duGo" style="margin-top:12px">Create free challenge</button>
       <div id="duLink"></div></div>
     <p class="mute">Free paper practice. No entry fees, stakes, deposits or prizes of user funds.</p>
@@ -2758,7 +2758,11 @@ td{border-color:#ffffff10}
  <p>Generated on your device. Only visible in your passport.</p>
 </section>
 </dialog>
-<div class="modal" id="mRecovery" role="dialog" aria-modal="true" aria-labelledby="recoveryTitle"><div class="sheet"><h2 id="recoveryTitle">Save your Shadow credentials</h2><p>Keep this private. It is shown once and can unlock your account.</p><p id="shadowCode" style="white-space:pre-wrap;overflow-wrap:anywhere;user-select:all"></p><button class="btn" id="recoveryCopy">Copy credentials</button><button class="btn metal" data-x>Done</button></div></div>
+<dialog id="mRecovery" aria-labelledby="recoveryTitle"><h2 id="recoveryTitle">Save your login codes</h2><p>These are the only way back into your account. They are shown <b>once</b>, and we cannot recover them for you.</p>
+<div id="recoveryRows"></div><p id="shadowCode" hidden></p>
+<div class="recoveryGo"><button type="button" class="btn" id="recoveryCopy">Copy all</button><button type="button" class="btn" id="recoveryFile">Download file</button></div>
+<label class="chk"><input type="checkbox" id="recoverySaved"> <span>I have saved these somewhere safe</span></label>
+<button type="button" class="btn metal" id="recoveryDone" disabled>Continue</button><p class="mute" id="recoveryNote" role="status">Never share these with anyone.</p></dialog>
 
 <!-- Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)
 

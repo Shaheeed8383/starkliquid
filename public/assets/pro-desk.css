@@ -982,3 +982,54 @@ to{opacity:1;transform:none}
 :is(html,#sl) body.fullOrder[data-v=trade] #tr .tradeDock::before{background:linear-gradient(#0000,var(--panel) 20px)}
 :is(html,#sl) body.fullOrder[data-v=trade] #tr #lev{touch-action:pan-y}
 }
+/* Login codes, shown once */
+:is(html,#sl) dialog#mRecovery{box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:26px;overflow:auto;border:1px solid #cdbdf240;border-radius:20px;background:#110f18;color:var(--ink);font:15px/1.55 Inter,Arial,sans-serif;box-shadow:0 30px 100px #000}
+:is(html,#sl) dialog#mRecovery::backdrop{background:#050408e6}
+:is(html,#sl) #mRecovery h2{margin:0 0 8px;font:300 32px/1.1 "Cormorant Garamond",Georgia,serif}
+:is(html,#sl) #mRecovery p{margin:0;color:#b4aec0}
+:is(html,#sl) #mRecovery p b{color:var(--ink)}
+:is(html,#sl) #recoveryRows{display:grid;gap:8px;margin:18px 0 12px}
+:is(html,#sl) #recoveryRows>div{padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:#0a090e}
+:is(html,#sl) #recoveryRows b{display:block;margin-bottom:2px;color:#cdbdf2;font-size:12.5px;font-weight:500}
+:is(html,#sl) #recoveryRows code{color:var(--ink);font:13.5px/1.5 "JetBrains Mono",Consolas,monospace;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}
+:is(html,#sl) .recoveryGo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+:is(html,#sl) #mRecovery .btn{min-height:48px;margin:0}
+:is(html,#sl) #mRecovery .chk{display:flex;align-items:center;gap:11px;min-height:48px;margin:8px 0 4px;cursor:pointer}
+:is(html,#sl) #mRecovery .chk input{flex:none;width:20px;height:20px;accent-color:#cdbdf2}
+:is(html,#sl) #recoveryDone{width:100%}
+:is(html,#sl) #recoveryDone:disabled{opacity:.4;cursor:not-allowed}
+:is(html,#sl) #mRecovery #recoveryNote{margin-top:10px;font-size:13px;text-align:center}
+/* Challenges, Manage, Portfolio */
+:is(html,#sl) #mDuels .chk:has(#duDark){display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;line-height:1.5}
+:is(html,#sl) #mDuels .chk #duDark{margin-top:3px}
+:is(html,#sl) #mPos #mpKp{grid-template-columns:repeat(4,minmax(0,1fr))}
+:is(html,#sl) #mPos .inp input{border:0!important;background:none!important;box-shadow:none!important;outline:0!important}
+:is(html,#sl) #mPos .mpTip{margin:8px 0 14px;font-size:12.5px;text-align:center}
+:is(html,#sl) #mStats .sheet{display:flex;flex-direction:column}
+:is(html,#sl) #mStats .sheet>*{flex:none}
+:is(html,#sl) #mStats .sheet>.arenaHead{order:-4}
+:is(html,#sl) #mStats .sheet>#rankPanel{order:-3}
+:is(html,#sl) #mStats .sheet>#kp{order:-2}
+:is(html,#sl) #mStats .sheet>#portfolioPassport{align-self:flex-start;margin:4px 0 14px}
+@media(max-width:560px){:is(html,#sl) #mPos #mpKp{grid-template-columns:1fr 1fr}
+}
+/* The price warning never covers a button */
+@media(max-width:767px){:is(html,#sl) body #feedWarning{transform:none!important;left:auto!important;max-width:206px!important;line-height:1.35!important}
+:is(html,#sl) #mobileMarketPicker small{font-size:10px!important;letter-spacing:0!important}
+}
+@media(min-width:768px){:is(html,#sl) body #feedWarning{top:182px!important;bottom:auto!important;left:16px!important;right:auto!important;width:auto!important;max-width:min(560px,calc(100vw - 32px));padding:11px 20px!important;border:1px solid #ff8d9c55!important;border-radius:99px!important;transform:none!important;pointer-events:none!important}
+:is(html,#sl) body #pos #tbl button,:is(html,#sl) body .zoneHead button{min-height:34px!important}
+}
+/* Small phones: the account button and chart tools stay on screen */
+@media(max-width:767px){:is(html,#sl) body #mobileMarketPicker small{text-transform:none!important}
+}
+@media(max-width:389px){:is(html,#sl) body header .logo>div{display:none!important}
+:is(html,#sl) body #chart .iv button,:is(html,#sl) body #ivs button{padding-inline:7px!important}
+}
+/* Tablets: Share, Manage and Close stay in view while the numbers scroll */
+@media(min-width:768px) and (max-width:1240px){:is(html,#sl) body #pos th:last-child,:is(html,#sl) body #pos td:last-child{position:sticky;right:0;z-index:2;background:#08070b!important;box-shadow:-14px 0 14px -8px #08070b}
+}
+@media(max-width:389px){:is(html,#sl) body #tools.tiny{padding-inline:4px!important;gap:0!important}
+:is(html,#sl) body #tools.tiny #ivs button{min-width:0!important;width:33px!important;padding-inline:0!important}
+:is(html,#sl) body #tools.tiny #indicatorMenu{margin-left:2px!important}
+}

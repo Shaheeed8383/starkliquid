@@ -31,7 +31,7 @@ const mainAcct=()=>store.accts[store.cur]||null;
 const shadowOn=()=>mainAcct()?.type==='privy'&&privOf(mainAcct()).shadow;
 const A=()=>duelCtx?duelCtx.sub:(store.accts[store.cur]||null);
 function paintAcct(){
-  const a=A();$('acctName').textContent=a?(a.priv?.shadow!==false?'Shadow · ':'')+a.name:'Log in';
+  const a=A();$('acctName').textContent=a?(a.priv?.shadow!==false&&!/^shadow/i.test(a.name)?'Shadow · ':'')+a.name:'Log in';
   $('guestUpgrade').hidden=a?.type!=='guest';if(a?.type==='guest'){$('mType').textContent='Guest account';$('mWho').textContent='Practice trades are saved in this browser.';return}if(a){$('mType').textContent='Ranked account';
     $('mWho').textContent='Stark Liquid checks your trades for the leaderboard.';$('nick').value=a.name}
 }
@@ -499,8 +499,17 @@ function connect(){
     else if(ch==='bbo'){const m=M[d.data.coin],b=d.data.bbo;if(m&&b&&b[0]&&b[1]){const v=(+b[0].px+ +b[1].px)/2;if(v>0){notePriceUpdate();if(v!==m.px){m.dir=v>m.px?1:-1;m.px=v;tick()}}}}
     else if(ch==='l2Book'){if(d.data.coin===cur){book=d.data.levels;paintBookSoon()}}
     else if(ch==='trades'&&Array.isArray(d.data)){const incoming=d.data.filter(t=>t.coin===cur);if(incoming.length){recentBookTrades=[...incoming,...recentBookTrades].slice(0,5);paintBookSoon()}}};
-  ws.onclose=()=>{clearInterval(ws.ping);$('conn').textContent='Reconnecting…';$('conn').className='pill';$('tradeRows').innerHTML='<span class="mute">Reconnecting…</span>';setTimeout(connect,retry);retry=Math.min(retry*2,15000)};
+  ws.onclose=()=>{clearInterval(ws.ping);clearTimeout(reconnectT);$('conn').textContent='Reconnecting…';$('conn').className='pill';$('tradeRows').innerHTML='<span class="mute">Reconnecting…</span>';reconnectT=setTimeout(connect,retry);retry=Math.min(retry*2,15000)};
 }
+/* A phone that slept, or changed network, can hold a dead connection that never reports closing. Start a new one at once. */
+let reconnectT=0,lastKick=0;
+function freshPrices(limit){
+ if(!ws||document.hidden||navigator.onLine===false||Date.now()-lastPriceUpdate<limit||Date.now()-lastKick<8000)return;
+ lastKick=Date.now();clearTimeout(reconnectT);clearInterval(ws.ping);ws.onclose=ws.onmessage=ws.onopen=null;try{ws.close()}catch{}
+ retry=1000;$('conn').textContent='Reconnecting…';$('conn').className='pill';connect();if(cur)loadCandles();
+}
+document.addEventListener('visibilitychange',()=>freshPrices(4000));addEventListener('online',()=>{lastKick=0;freshPrices(0)});addEventListener('pageshow',e=>{if(e.persisted)freshPrices(0)});
+setInterval(()=>{if(lastPriceUpdate)freshPrices(20000)},5000);
 let bboSubs=[];
 function bboCoins(){const a=A(),S=new Set([cur]);if(a){a.pos.forEach(p=>S.add(p.m));a.ord.forEach(o=>S.add(o.m))}return [...S].filter(c=>M[c]).slice(0,20)}
 function resubBbo(){
@@ -821,7 +830,7 @@ function calc(){
   const available=a?'Available '+usd(a.bal):'';
   if($('avail').textContent!==available)$('avail').textContent=available;
   const t=ticket();if(!t){if(feedIsStale){go.disabled=true;go.textContent='Price feed paused'}return} syncChartDraft(t);
-  const signature=[cur,side,t.col,t.lev,levMax,t.entry,t.liq,t.isLim,t.lim,t.marketable,t.fee,t.tp,t.sl,t.err,busy,a?.bal,go.disabled].join('|');
+  const signature=[cur,side,t.col,t.lev,levMax,t.entry,t.liq,t.isLim,t.lim,t.marketable,t.fee,t.tp,t.sl,t.err,busy,a?.bal,go.disabled,feedIsStale].join('|');
   if(calc.signature===signature)return;
   calc.signature=signature;zonePaint(t);
   $('sSz').textContent=usd(t.col*t.lev);$('sEn').textContent=fmtP(t.entry)+(t.isLim&&!t.marketable?' (limit)':' (est.)');$('sLq').textContent=fmtP(t.liq);
@@ -2043,7 +2052,7 @@ async function init(){
   const id=j.id;store.cur=id;store.accts[id]={type:'privy',name:j.name,bal:START,pos:[],ord:[],hist:[],eq:[{t:Date.now(),v:START}],refills:0};save();
   closeModal('mLogin');if(heroOn())hideHero(false);
   await srv('me',{name:j.name});paintAcct();refreshAll();
-  if(j.recovery){el('shadowCode').textContent=j.shadowId?'Shadow ID: '+j.shadowId+'\nAccess key: '+j.accessKey+'\nRecovery code: '+j.recovery:j.recovery;openModal('mRecovery')}
+  if(j.recovery){showCodes(j.shadowId?[['Shadow ID',j.shadowId],['Access key',j.accessKey],['Recovery code',j.recovery]]:[['Recovery code',j.recovery]])}
  }
  async function run(fn){el('lgErr').textContent='';try{await fn()}catch(e){el('lgErr').textContent=e.message||'Unable to sign in'}}
  function fields(m){el('shadowKey').hidden=true;el('shadowKey').value='';mode=m;el('shadowFieldLabel').textContent=m==='recover'?'Recovery code':'Access key';el('shadowFields').hidden=false;el('shadowInput').value='';el('shadowInput').placeholder=m==='create'?'Choose a Shadow name':m==='key'?'Paste your secret access key':'Paste your private recovery code';el('shadowInput').type=m==='create'?'text':'password';el('shadowInput').focus()}
@@ -2078,7 +2087,17 @@ async function init(){
    await finish(await call('register',{ticket:a.ticket,response}))
   }else if(mode==='key'){try{await finish(await call('key-login',{key:value}));el('shadowKey').value=''}catch(e){if(e.message.includes('Unable to verify access'))throw Error('Access key not recognized. Check that you are on the original site, or use your recovery code.');throw e}}else if(mode==='recover'){await finish(await call('recover',{code:value}))}
  });
- el('recoveryCopy').onclick=()=>navigator.clipboard.writeText(el('shadowCode').textContent).catch(()=>{});
+ // The codes are shown once, so this screen cannot be dismissed by Escape or a tap outside.
+ function showCodes(rows){
+  const box=el('mRecovery');el('shadowCode').textContent=rows.map(r=>r[0]+': '+r[1]).join('\n');
+  el('recoveryRows').replaceChildren(...rows.map(([name,code])=>{const d=document.createElement('div'),b=document.createElement('b'),c=document.createElement('code');b.textContent=name;c.textContent=code;d.append(b,c);return d}));
+  el('recoverySaved').checked=false;el('recoveryDone').disabled=true;el('recoveryNote').textContent='Never share these with anyone.';if(!box.open)box.showModal();
+ }
+ el('mRecovery').addEventListener('cancel',e=>e.preventDefault());el('mRecovery').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation()}});
+ el('recoverySaved').onchange=()=>el('recoveryDone').disabled=!el('recoverySaved').checked;
+ el('recoveryDone').onclick=()=>{el('mRecovery').close();el('shadowCode').textContent='';el('recoveryRows').replaceChildren()};
+ el('recoveryCopy').onclick=()=>navigator.clipboard.writeText(el('shadowCode').textContent).then(()=>el('recoveryNote').textContent='Copied. Now paste them somewhere safe, such as a password manager.').catch(()=>el('recoveryNote').textContent='Copying is blocked here. Press and hold a code to copy it, or download the file.');
+ el('recoveryFile').onclick=()=>{const u=URL.createObjectURL(new Blob(['Stark Liquid login codes\nKeep this file private.\n\n'+el('shadowCode').textContent+'\n'],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download='stark-liquid-login-codes.txt';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);el('recoveryNote').textContent='Check that the file is in your downloads, and keep it private.'};
  el('shadowUnlock').onclick=()=>run(async()=>{
   const a=await call('login-options',{});
   await loadScript('/vendor/webauthn.js');

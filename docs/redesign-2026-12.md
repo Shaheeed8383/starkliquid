@@ -108,3 +108,13 @@ Real Hyperliquid data with this build, Safari/iOS, closing a trade, History and 
 - Swiping up or down on the chart scrolls the page. Take profit and stop loss tags need a short hold on touch screens before they move. Scrolling past the leverage bar no longer changes it.
 - The stale price warning sits above the order bar on phones, so it covers no controls.
 - Test with real touch gestures: tap, swipe and hold, not only mouse clicks.
+
+## Whole-site check (22 December 2026)
+
+- Login codes: new accounts now see a screen that cannot be closed by Escape or a tap outside. Copy all, Download file, then a tick box before Continue. The first-trade guide waits behind it.
+- Prices: a connection that dies silently (sleep, network change) is replaced on return, when back online, or after 20 seconds without a price.
+- The order button now shows "Price feed paused" and is disabled whenever prices are stale.
+- The price warning was half off screen on phones; it is now a small note that leaves Exit visible. On computers it sits over the chart, not over buttons.
+- Small phones (under 390 px): account button and chart tools fit. Tablets: Share, Manage and Close stay in view.
+- Tidier Manage, Portfolio and Private challenge layouts; larger table buttons.
+- Not tested: a real phone, or a real account on the live site.
