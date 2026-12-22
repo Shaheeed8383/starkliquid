@@ -149,7 +149,7 @@ function openCommand(){
  if(matchMedia('(pointer: fine)').matches)setTimeout(()=>$('cmdText').focus(),40);
 }
 function closeCommand(){$('mCmd').classList.remove('open')}
-function resetCommand(){clearInterval(cmdTimer);cmdPlan=null;$('cmdCard').hidden=true;$('cmdCard').replaceChildren();$('cmdTips').hidden=false;say(Speech?'Hold the mic and speak, or type below.':'Type a trade below.')}
+function resetCommand(){clearInterval(cmdTimer);cmdPlan=null;$('cmdCard').hidden=true;$('cmdCard').replaceChildren();$('cmdTips').hidden=false;say(Speech?'Hold the mic and speak, or type your trade.':'Type your trade, then press Enter.')}
 
 /* ---- voice ---- */
 function startVoice(){
