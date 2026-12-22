@@ -447,7 +447,7 @@ function select(n,record=true){if(!M[n])return;
    }
  }
  $('sym').textContent=M[n].short+'-USD';$('pickerSymbol').textContent=M[n].short+'-USD';const PB=$('pickerBadge');PB.textContent=M[n].short.replace(/^k(?=[A-Z])/,'').slice(0,3);PB.style.setProperty('--h',hue(M[n].short));paintBadge(PB,M[n]);const B=$('symB');B.textContent=M[n].short.replace(/^k(?=[A-Z])/,'').slice(0,3);B.style.setProperty('--h',hue(M[n].short));paintBadge(B,M[n]);$('symCat').textContent=CATL[M[n].cat]+(M[n].dex?' · '+M[n].dex:'')+' · max 100x';$('obCoin').textContent=M[n].short;$('obSizeLabel').textContent='Size '+M[n].short;
-  book=null;paintBook();hdr();loadCandles();resub();if($('bookDetails').open)loadBook();calc()}
+  book=null;bookSteps();paintBook();hdr();loadCandles();resub();if($('bookDetails').open)loadBook();calc()}
 function hdr(){const m=M[cur];if(!m)return;const c=chg(m);
   const snapshot=[cur,m.px,m.prev,m.dir,m.vol,m.oi,m.fund].join('|');
   if(hdr.snapshot===snapshot)return;
@@ -493,7 +493,7 @@ function resubBbo(){
 function resub(){
   if(!ws||ws.readyState!==1)return;
   subs.forEach(s=>send({method:'unsubscribe',subscription:s}));
-  subs=[{type:'candle',coin:cur,interval:iv},...($('bookDetails').open?[{type:'l2Book',coin:cur},{type:'trades',coin:cur}]:[])];
+  subs=[{type:'candle',coin:cur,interval:iv},...($('bookDetails').open?[{type:'l2Book',coin:cur,...bookLevel().ask},{type:'trades',coin:cur}]:[])];
   subs.forEach(s=>send({method:'subscribe',subscription:s}));
   resubBbo();
 }
@@ -502,21 +502,22 @@ function resub(){
 $('bookDetails').addEventListener('toggle',()=>{if(innerWidth>=1200&&!$('bookDetails').open){$('bookDetails').open=true;return}resub();if($('bookDetails').open){paintBook();loadBook()}});
 qa('#mobilePaneTabs [data-pane]').forEach(b=>b.addEventListener('click',()=>{const showBook=b.dataset.pane==='book';$('center').classList.toggle('bookView',showBook);qa('#mobilePaneTabs [data-pane]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',String(on))});if($('bookDetails').open!==showBook)$('bookDetails').open=showBook;if(showBook){paintBook();loadBook()}else requestAnimationFrame(()=>{setAll();chart?.timeScale().scrollToRealTime()})}));
 let book=null,bookRaf=0,recentBookTrades=[],bookLastPaint=0,bookTimer=0;
-async function loadBook(){const c=cur;try{const r=await post({type:'l2Book',coin:c});if(c===cur){book=r.levels;paintBook()}}catch(e){}}
+async function loadBook(){const c=cur,want=bookLevel();try{const r=await post({type:'l2Book',coin:c,...want.ask});if(c===cur&&want.step===bookLevel().step){book=r.levels;paintBook()}}catch(e){}}
 const paintBookSoon=()=>{if(bookRaf||bookTimer)return;const wait=Math.max(0,250-(Date.now()-bookLastPaint));if(wait){bookTimer=setTimeout(()=>{bookTimer=0;paintBookSoon()},wait);return}bookRaf=requestAnimationFrame(()=>{bookRaf=0;bookLastPaint=Date.now();paintBook()})};
 function paintBook(){
   if(innerWidth<=760&&['markets','trade','pos'].includes(document.body.dataset.v)&&!$('center').classList.contains('bookView'))return;
   if(!book){$('asks').innerHTML=$('bids').innerHTML='<p class="empty">Loading…</p>';$('sprPx').textContent='—';$('sprPct').textContent='';return}
-  const N=innerWidth<=1400?6:8,step=+$('bookGrouping').value||.5;
-  const group=(levels,side)=>{const bins=new Map;for(const l of levels){const px=(side==='a'?Math.ceil(+l.px/step):Math.floor(+l.px/step))*step,key=px.toFixed(8),v=bins.get(key)||{px,sz:0};v.sz+=+l.sz;bins.set(key,v)}return [...bins.values()].sort((a,b)=>side==='a'?a.px-b.px:b.px-a.px).slice(0,N)};
+  const N=innerWidth<=1400?6:8,step=bookLevel().step,show=v=>v.toLocaleString('en-US',{minimumFractionDigits:stepDigits(step),maximumFractionDigits:stepDigits(step)});
+  const group=(levels,side)=>{const bins=new Map;for(const l of levels){const px=(side==='a'?Math.ceil(+l.px/step-1e-6):Math.floor(+l.px/step+1e-6))*step,key=px.toFixed(8),v=bins.get(key)||{px,sz:0};v.sz+=+l.sz;bins.set(key,v)}return [...bins.values()].sort((a,b)=>side==='a'?a.px-b.px:b.px-a.px).slice(0,N)};
   const asks=group(book[1],'a'),bids=group(book[0],'b');
   let ca=0,cb=0;const aT=asks.map(l=>ca+=+l.sz),bT=bids.map(l=>cb+=+l.sz),mx=Math.max(ca,cb)||1;
-  const keyedRows=(container,rows,side,totals)=>{const old=new Map([...container.children].map(n=>[n.dataset.key,n])),frag=document.createDocumentFragment();rows.forEach((l,i)=>{const key=side+l.px;let n=old.get(key);if(!n){n=document.createElement('div');n.className='lv';const bar=document.createElement('i'),p=document.createElement('span'),s=document.createElement('span');p.className=s.className='num';n.append(bar,p,s)}n.dataset.key=key;n.dataset.p=String(+l.px);n.className='lv '+side;n.children[0].style.width=(totals[i]/mx*100).toFixed(1)+'%';n.children[1].textContent=fmtP(+l.px);n.children[2].textContent=szf(+l.sz);frag.append(n)});container.replaceChildren(frag)};
+  const heat=bookHeat([...asks,...bids]);
+  const keyedRows=(container,rows,side,totals)=>{const old=new Map([...container.children].map(n=>[n.dataset.key,n])),frag=document.createDocumentFragment();rows.forEach((l,i)=>{const key=side+l.px;let n=old.get(key);if(!n){n=document.createElement('div');n.className='lv';const bar=document.createElement('i'),p=document.createElement('span'),s=document.createElement('span');p.className=s.className='num';n.append(bar,p,s)}n.dataset.key=key;n.dataset.p=String(+(+l.px).toFixed(8));n.className='lv '+side;heat(n,+l.sz);n.children[0].style.width=(totals[i]/mx*100).toFixed(1)+'%';n.children[1].textContent=show(+l.px);n.children[2].textContent=szf(+l.sz);frag.append(n)});container.replaceChildren(frag)};
   keyedRows($('asks'),asks.slice().reverse(),'a',aT.slice().reverse());keyedRows($('bids'),bids,'b',bT);
   if(asks[0]&&bids[0]){const a=+asks[0].px,b=+bids[0].px;$('sprPx').textContent=fmtP((a+b)/2);$('sprPct').textContent='Spread '+((a-b)/((a+b)/2)*100).toFixed(3)+'%'}
-  const rows=$('tradeRows'),old=new Map([...rows.children].map(n=>[n.dataset.key,n])),frag=document.createDocumentFragment();for(const t of recentBookTrades){const key=String(t.tid||`${t.time}-${t.px}-${t.sz}`);let n=old.get(key);if(!n){n=document.createElement('div');n.className='tradeRow';n.dataset.key=key;for(let i=0;i<3;i++){const e=document.createElement(i===2?'time':'span');e.className='num';n.append(e)}}n.children[0].className='num '+(t.side==='B'?'up':'dn');n.children[0].textContent=fmtP(+t.px);n.children[1].textContent=szf(+t.sz);n.children[2].textContent=new Date(+t.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});frag.append(n)}if(recentBookTrades.length)rows.replaceChildren(frag);
+  const rows=$('tradeRows'),old=new Map([...rows.children].map(n=>[n.dataset.key,n])),frag=document.createDocumentFragment();for(const t of recentBookTrades){const key=String(t.tid||`${t.time}-${t.px}-${t.sz}`);let n=old.get(key);if(!n){n=document.createElement('div');n.className='tradeRow';n.dataset.key=key;for(let i=0;i<3;i++){const e=document.createElement(i===2?'time':'span');e.className='num';n.append(e)}flashTrade(n,t,rows)}n.children[0].className='num '+(t.side==='B'?'up':'dn');n.children[0].textContent=fmtP(+t.px);n.children[1].textContent=szf(+t.sz);n.children[2].textContent=new Date(+t.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});frag.append(n)}if(recentBookTrades.length)rows.replaceChildren(frag);
 }
-$('bookGrouping').onchange=()=>paintBook();
+$('bookGrouping').onchange=()=>{bookPick=$('bookGrouping').selectedIndex;book=null;paintBook();resub();loadBook()};
 qa('#asks,#bids').forEach(el=>el.onclick=e=>{const r=e.target.closest('[data-p]');if(!r)return;setOtype('limit');$('lim').value=r.dataset.p;calc();if(innerWidth<=760)setView('trade')});
 
 /* ---------- chart ---------- */
@@ -1282,7 +1283,8 @@ function applyServer(acc){
   const newH=acc.hist.filter(h=>!seenH.has(h.id)),newP=acc.pos.filter(p=>!seenP.has(p.id));
   if(prev.hist){newH.slice(0,3).forEach(h=>{const s=M[h.m]?.short||h.m.split(':').pop();beep(h.why==='liq'?'liq':h.pnl>=0?'win':'loss');
     toast(h.why==='liq'?`${s} ${lx(h.lev)} liquidated: ${usd(h.pnl)}`:`${WHY[h.why]||'Closed'}${h.part?' '+Math.round(h.part*100)+'%':''} ${s}: ${sgnUsd(h.pnl)}`)});
-    if(newP.length&&!newH.length){beep('open');confirmFill(newP[0])}}
+    if(newP.length&&!newH.length){beep('open');confirmFill(newP[0])}
+    sealMoment(newH.find(h=>h.seal&&h.why!=='liq'&&!h.part))}
   if(prev.hist){if(newH.some(h=>h.why==='liq'))liqFx();else if(newH.some(h=>h.why==='tp'||h.why==='cap'||(h.pnl>0&&h.pnl>=h.col)))confetti()}
   paintAcct();lineKey='-';tblKey='';tick();renderTbl(true);if($('mPos').classList.contains('open'))paintManage();
 }

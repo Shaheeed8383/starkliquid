@@ -510,3 +510,159 @@
 99%{visibility:visible}
 to{--iris:125%;visibility:hidden}
 }
+
+/* Pop-ups, order book heat and the sealed-trade moment */
+/* Pop-ups: one dark glass look, matching the home page and the desk */
+:is(html,#sl) :is(.modal,#menu,#traderSheet,#slHelp,#slOffline){--ink:#ece8f2;--mute:#958ea3;--tone:#cdbdf2;--warm:#cdbdf2;--acc:#cdbdf2;--sh:#cdbdf2;--sh2:#cdbdf2;--up:#7fd8b0;--dn:#f08a8a;--base:#08070c;--surface:#110f17;--panel:#110f17;--p2:#1a1723;--line:rgba(236,232,242,.09);--lpFoil:linear-gradient(#ece8f2,#ece8f2);--lpSurface:linear-gradient(180deg,#15121d,#100e16);--lpEdge:linear-gradient(150deg,#cdbdf247,#ece8f21c 45%,#ece8f212);--lpPill:#17141f;--serif:"Cormorant Garamond",Georgia,serif;--mono:"JetBrains Mono",JetBrainsMono,ui-monospace,monospace}
+:is(html,#sl) .modal{background:radial-gradient(ellipse 70% 60% at 50% 45%,#2c1d4c8a,#0403079e 70%),#040307a6;backdrop-filter:blur(9px) saturate(.9)}
+:is(html,#sl) .modal .sheet,:is(html,#sl) #traderSheet,:is(html,#sl) #slHelp,:is(html,#sl) #slOffline{background:linear-gradient(180deg,#17131ff0,#0b0a10f7 45%);border:1px solid #cdbdf229;border-radius:22px;box-shadow:0 50px 130px -30px #000,0 0 90px -40px #8f6bff80,inset 0 1px 0 #ffffff17;color:var(--ink);font-family:Inter,sans-serif;scrollbar-width:thin;scrollbar-color:#ffffff24 #0000}
+:is(html,#sl) .modal .sheet{padding:28px;backdrop-filter:blur(24px)}
+:is(html,#sl) .modal.open>.sheet{animation:sheetIn .42s cubic-bezier(.2,.85,.25,1)}
+@keyframes sheetIn{from{opacity:0;transform:translateY(18px) scale(.975)}
+to{opacity:1;transform:none}
+}
+:is(html,#sl) .modal .sheet h2,:is(html,#sl) #traderHeading{font:300 36px/1.08 var(--serif);letter-spacing:-.02em;color:var(--ink);margin:0 52px 8px 0;background:none;-webkit-text-fill-color:currentColor}
+:is(html,#sl) .modal .sheet h3{font:300 25px/1.15 var(--serif);letter-spacing:-.01em;color:var(--ink)}
+:is(html,#sl) .modal .sheet p{line-height:1.6}
+:is(html,#sl) .modal .sheet .mx{right:18px;top:18px;width:38px;height:38px;border:1px solid #ece8f224;background:#0e0c13e0;color:var(--ink);font-size:19px;font-weight:300;box-shadow:none;transition:background .2s,border-color .2s}
+:is(html,#sl) .modal .sheet .mx:hover{background:#ece8f214;border-color:#ece8f252}
+:is(html,#sl) .modal .sheet :is(.btn,.go,.x,.dlink a.btn){font-family:Inter,sans-serif;border-radius:99px;text-shadow:none;letter-spacing:0}
+:is(html,#sl) .modal .sheet .btn.btn.btn{min-height:44px;padding:9px 18px;background:#ece8f20a;border:1px solid #ece8f224;color:var(--ink);font-size:13.5px;font-weight:500;box-shadow:none;transition:background .2s,border-color .2s,transform .2s}
+:is(html,#sl) .modal .sheet .btn.btn.btn:hover:not(:disabled){background:#ece8f217;border-color:#ece8f24d}
+:is(html,#sl) .modal .sheet :is(.btn.metal.metal.metal,.go){min-height:48px;background:#ece8f2;border:1px solid #ece8f2;color:#0b0a0f;font-size:14px;font-weight:500;box-shadow:0 10px 40px -14px #cdbdf299}
+:is(html,#sl) .modal .sheet :is(.btn.metal.metal.metal,.go):hover:not(:disabled){background:#fff;border-color:#fff}
+:is(html,#sl) .modal .sheet .go::after{display:none}
+:is(html,#sl) .modal .sheet .btn.btn.btn.danger{background:#f08a8a0d;border-color:#f08a8a4d;color:#f5a3a3}
+:is(html,#sl) .modal .sheet :is(.btn,.go):disabled{opacity:.45}
+:is(html,#sl) .modal .sheet .x{border:1px solid #ece8f224;background:none;color:var(--muted2)}
+:is(html,#sl) .modal .sheet :is(.seg,.socnav,#dataSort,#labTabs){padding:4px;border:1px solid var(--line);border-radius:99px;background:#07060a}
+:is(html,#sl) .modal .sheet .seg button{min-height:36px;border:0;border-radius:99px;background:none;color:var(--mute);font:500 13px Inter,sans-serif;box-shadow:none}
+:is(html,#sl) .modal .sheet .seg button:hover{color:var(--ink)}
+:is(html,#sl) .modal .sheet .seg button.on{background:#ece8f2;color:#0b0a0f;outline-offset:2px}
+:is(html,#sl) .modal .sheet .socnav{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 54px 24px 0;max-width:420px}
+:is(html,#sl) .modal .sheet .chips button{min-height:40px;border:1px solid var(--line);border-radius:99px;background:#ece8f208;color:var(--ink);font:500 12.5px Inter,sans-serif}
+:is(html,#sl) .modal .sheet .chips button:hover{border-color:#cdbdf266;background:#cdbdf214}
+:is(html,#sl) .modal .lpBand{display:none}
+:is(html,#sl) .modal .sheet :is(.inp,textarea,input:not([type=range],[type=checkbox],[type=radio]),select){border:1px solid var(--line);border-radius:12px;background:#07060a;color:var(--ink);font-family:Inter,sans-serif}
+:is(html,#sl) .modal .sheet .inp input,:is(html,#sl) .modal .sheet .inp input:focus{border:0;background:none;box-shadow:none}
+:is(html,#sl) .modal .sheet .inp:focus-within{border-color:#cdbdf28c;box-shadow:0 0 0 3px #cdbdf21f}
+:is(html,#sl) .modal .sheet .chk input[type=checkbox]{background:none;border:0;padding:0;box-shadow:none}
+:is(html,#sl) .modal .sheet :is(textarea,input:not([type=range],[type=checkbox],[type=radio])):focus{outline:0;border-color:#cdbdf28c;box-shadow:0 0 0 3px #cdbdf21f}
+:is(html,#sl) .modal .sheet input[type=checkbox]{accent-color:#cdbdf2}
+:is(html,#sl) .modal .sw2 input:checked+i{background:linear-gradient(90deg,#8f6fe0,#cdbdf2);box-shadow:0 0 18px -4px #a585ffb0}
+:is(html,#sl) .modal .sheet :is(th,.lbl,.dataKicker,.arenaHead small,#onboardProgress){color:var(--mute);font-family:var(--mono);font-size:10px;font-weight:400;letter-spacing:.16em;text-transform:uppercase}
+:is(html,#sl) .modal .sheet th{background:none;border-bottom:1px solid var(--line)}
+:is(html,#sl) .modal .sheet td{border-color:var(--line)}
+:is(html,#sl) .modal .sheet .tbl{border:0;background:none}
+:is(html,#sl) .modal .sheet :is(.num,td.num){font-family:var(--mono)}
+:is(html,#sl) .modal .sheet :is(.lbme,.dunew,.du,.statbox,.tile,.proofbox,.kp>div,.pvwho,.eqfig,.anchorbox,.onboardCallout,.seal){border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#ece8f20a,#ece8f204);box-shadow:none}
+:is(html,#sl) .modal .sheet .seal{font-family:var(--mono);color:#cdbdf2}
+:is(html,#sl) .modal .sheet .pvwho{border-color:#cdbdf238;background:radial-gradient(ellipse 60% 130% at 12% 50%,#7d57c83b,#0000 70%),#0d0b12}
+:is(html,#sl) .modal .sheet .pvwho b{font:300 30px/1.15 var(--serif);letter-spacing:-.01em}
+:is(html,#sl) .modal .sheet .pvrow{border-color:var(--line)}
+:is(html,#sl) .modal .sheet .pvrow b{font-weight:500}
+:is(html,#sl) #lbTbl .rk{font-family:var(--mono);font-weight:400}
+:is(html,#sl) #lbTbl tr:hover td{background:#cdbdf20a}
+:is(html,#sl) #lbTbl td b{font-weight:500}
+:is(html,#sl) .modal .sheet .kp strong{font:500 15px var(--mono);letter-spacing:-.02em;overflow-wrap:normal;white-space:nowrap}
+:is(html,#sl) .modal .sheet .arenaHead{margin:4px 0 18px;padding:0;border:0;border-radius:0;background:none;overflow:visible}
+:is(html,#sl) .modal .sheet .arenaHead:after{display:none}
+:is(html,#sl) .modal .sheet .bnr{display:none}
+:is(html,#sl) #mLab .labTabs{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:99px;background:#07060a}
+:is(html,#sl) #mLab .labTabs button{flex:1;min-height:38px;border:0;border-radius:99px;background:none;color:var(--mute);font:500 13px Inter,sans-serif;box-shadow:none}
+:is(html,#sl) #mLab .labTabs button:is(.on,[aria-selected=true],[aria-pressed=true]){background:#ece8f2;color:#0b0a0f}
+:is(html,#sl) #prBody .pv-ok,:is(html,#sl) #prBody .pv-bad{margin:4px 48px 10px 0;font:300 36px/1.1 var(--serif);letter-spacing:-.01em}
+:is(html,#sl) #prBody .pv-ok{color:#7fd8b0}
+:is(html,#sl) #prBody .pv-bad{color:#f08a8a}
+/* Sign-in opens on the mask */
+:is(html,#sl) :is(#mLogin,#mInvite) .sheet{padding-top:212px;text-align:center;background:linear-gradient(180deg,#0b0a1000 128px,#0d0b13 208px),radial-gradient(circle at 50% 84px,#6d47c270,#0000 190px),url(/assets/shadow-mask.webp) center 6px/372px auto no-repeat,linear-gradient(#120e1b,#0b0a10)}
+:is(html,#sl) :is(#mLogin,#mInvite) .sheet h2{margin:0 0 8px;padding:0;font-size:40px}
+:is(html,#sl) #mLogin #shadowInstant{width:100%}
+:is(html,#sl) #mLogin .shadowMethods .btn{padding-inline:8px}
+:is(html,#sl) #mLogin label{text-align:left}
+:is(html,#sl) #traderSheet h2,:is(html,#sl) #slHelp h2,:is(html,#sl) #slOffline h2{font:300 32px/1.1 var(--serif);color:var(--ink)}
+/* Order book heat */
+:is(html,#sl) #bookGrouping{width:auto;min-width:58px;max-width:96px}
+:is(html,#sl) #center .lv.a i{background:linear-gradient(270deg,rgba(240,138,138,calc(.05 + var(--heat,0)*.17)),rgba(240,138,138,.04))}
+:is(html,#sl) #center .lv.b i{background:linear-gradient(270deg,rgba(127,216,176,calc(.05 + var(--heat,0)*.17)),rgba(127,216,176,.04))}
+:is(html,#sl) #center .lv i{transition:width .28s ease}
+:is(html,#sl) #center .lv.wall{color:#fff}
+:is(html,#sl) #center .lv.wall::after{content:"";position:absolute;right:0;top:3px;bottom:3px;width:3px;border-radius:3px;background:currentColor}
+:is(html,#sl) #center .lv.a.wall::after{color:#ff9d9d;box-shadow:0 0 14px 2px #f08a8ab0}
+:is(html,#sl) #center .lv.b.wall::after{color:#9af0ca;box-shadow:0 0 14px 2px #7fd8b0b0}
+:is(html,#sl) #center .lv.a.wall span:last-child{text-shadow:0 0 14px #f08a8a}
+:is(html,#sl) #center .lv.b.wall span:last-child{text-shadow:0 0 14px #7fd8b0}
+:is(html,#sl) .tradeRow{border-radius:4px;margin-inline:-4px;padding-inline:4px}
+:is(html,#sl) .tradeRow.whale{background:#cdbdf217;box-shadow:inset 2px 0 0 #cdbdf2;color:#fff}
+/* Trade sealed */
+:is(html,#sl) #sealFx{position:fixed;inset:0;z-index:80;pointer-events:none;display:grid;place-items:center;align-content:center;padding-bottom:12vh;perspective:1100px;background:radial-gradient(ellipse 42% 40% at 50% 44%,#050408e6,#05040800);animation:sfDim 3.6s ease both}
+:is(html,#sl) #sealFx .sfStage{position:relative;width:270px;height:288px;transform-style:preserve-3d;animation:sfStage 3.6s cubic-bezier(.4,0,.2,1) both}
+:is(html,#sl) #sealFx .sfPaper{position:absolute;inset:0;transform-style:preserve-3d}
+:is(html,#sl) #sealFx .sfPanel{position:absolute;left:0;width:100%;height:96px;transform-style:preserve-3d}
+:is(html,#sl) #sealFx .sfTop{top:0;transform-origin:50% 100%;animation:sfTop 3.6s cubic-bezier(.5,0,.2,1) both}
+:is(html,#sl) #sealFx .sfMid{top:96px}
+:is(html,#sl) #sealFx .sfLow{top:192px;transform-origin:50% 0;animation:sfLow 3.6s cubic-bezier(.5,0,.2,1) both}
+:is(html,#sl) #sealFx .sfFace,:is(html,#sl) #sealFx .sfPanel>i{position:absolute;inset:0;backface-visibility:hidden;background:linear-gradient(180deg,#1a1624,#13101b);border:1px solid #cdbdf238}
+:is(html,#sl) #sealFx .sfPanel>i{transform:rotateX(180deg);background:linear-gradient(135deg,#241d35,#15111f)}
+:is(html,#sl) #sealFx .sfFace{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 20px;color:#958ea3;font:400 11px/1.4 "JetBrains Mono",monospace}
+:is(html,#sl) #sealFx .sfTop .sfFace{border-radius:12px 12px 0 0;border-bottom-style:dashed;letter-spacing:.14em;text-transform:uppercase}
+:is(html,#sl) #sealFx .sfLow .sfFace{border-radius:0 0 12px 12px;border-top-style:dashed}
+:is(html,#sl) #sealFx .sfMid .sfFace{border-block:0;align-content:center;row-gap:6px}
+:is(html,#sl) #sealFx .sfMid b{color:#ece8f2;font:500 18px Inter,sans-serif}
+:is(html,#sl) #sealFx .sfMid strong{width:100%;font:300 34px/1 "Cormorant Garamond",Georgia,serif}
+:is(html,#sl) #sealFx .sfMid strong.up{color:#7fd8b0}
+:is(html,#sl) #sealFx .sfMid strong.dn{color:#f08a8a}
+:is(html,#sl) #sealFx .sfLow b{display:block;color:#ece8f2;font-weight:500;font-size:13px}
+:is(html,#sl) #sealFx .sfSeal{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 28%,color-mix(in srgb,var(--tone) 55%,#2a1f42),#1a1228 72%);box-shadow:0 0 0 2px color-mix(in srgb,var(--tone) 70%,#0000),0 0 46px color-mix(in srgb,var(--tone) 60%,#0000),0 12px 26px #000a;animation:sfSeal 3.6s both}
+:is(html,#sl) #sealFx .sfRing{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;border:2px solid var(--tone);border-radius:50%;animation:sfRing 3.6s both}
+:is(html,#sl) #sealFx em{position:absolute;left:50%;top:50%;width:3px;height:12px;margin:-6px -1.5px;border-radius:3px;background:var(--tone);animation:sfSpark 3.6s both}
+:is(html,#sl) #sealFx p{margin:-70px 0 0;display:grid;gap:4px;text-align:center;animation:sfText 3.6s both}
+:is(html,#sl) #sealFx p b{color:#ece8f2;font:300 30px/1.1 "Cormorant Garamond",Georgia,serif}
+:is(html,#sl) #sealFx p span{color:#b4aec0;font:400 12px Inter,sans-serif}
+@keyframes sfDim{0%{opacity:0}
+8%,82%{opacity:1}
+100%{opacity:0}
+}
+@keyframes sfStage{0%{opacity:0;transform:translateY(46px) scale(.9)}
+9%,80%{opacity:1;transform:none}
+98%,100%{opacity:0;transform:translate(var(--fx,0px),var(--fy,120px)) scale(.08)}
+}
+@keyframes sfTop{0%,31%{transform:rotateX(0)}
+42%,100%{transform:rotateX(-179.5deg)}
+}
+@keyframes sfLow{0%,35%{transform:rotateX(0)}
+46%,100%{transform:rotateX(179.2deg)}
+}
+@keyframes sfSeal{0%,46%{opacity:0;transform:translateZ(6px) scale(2.7) rotate(-16deg)}
+51%{opacity:1;transform:translateZ(6px) scale(.9)}
+55%,100%{opacity:1;transform:translateZ(6px) scale(1)}
+}
+@keyframes sfRing{0%,50%{opacity:0;transform:scale(1)}
+52%{opacity:.9}
+66%,100%{opacity:0;transform:scale(3.4)}
+}
+@keyframes sfSpark{0%,50%{opacity:0;transform:rotate(var(--a)) translateY(-34px)}
+52%{opacity:1}
+66%,100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--d)*-1.35)) scaleY(.3)}
+}
+@keyframes sfText{0%,52%{opacity:0;transform:translateY(8px)}
+58%,80%{opacity:1;transform:none}
+86%,100%{opacity:0}
+}
+@media(max-width:760px){:is(html,#sl) .modal .sheet{padding:20px 18px;border-radius:20px}
+:is(html,#sl) .modal .sheet h2{font-size:31px}
+:is(html,#sl) .modal .sheet .mx{right:13px;top:13px}
+:is(html,#sl) :is(#mLogin,#mInvite) .sheet{padding-top:186px;background-size:auto,auto,320px auto,auto}
+:is(html,#sl) :is(#mLogin,#mInvite) .sheet h2{font-size:35px}
+:is(html,#sl) .modal .sheet .socnav{margin-right:48px}
+:is(html,#sl) #sealFx{padding-bottom:18vh}
+}
+@media(prefers-reduced-motion:reduce){:is(html,#sl) .modal.open>.sheet{animation:none}
+}
+:is(html,#sl).lite .modal{backdrop-filter:none;background:#050408e8}
+:is(html,#sl).lite .modal .sheet{backdrop-filter:none}
+:is(html,#sl) .modal .sheet .inp input:is(:focus,:focus-visible){outline:0}
+:is(html,#sl) .modal .sheet .chk input[type=checkbox]{flex:none}
+:is(html,#sl) #mRecovery .sheet .btn{margin:4px 6px 0 0}
+@media(max-width:760px){:is(html,#sl) #mLogin .shadowMethods .btn.btn.btn.btn{padding-inline:4px;font-size:12.5px}
+}

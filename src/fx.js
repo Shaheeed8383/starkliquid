@@ -145,3 +145,61 @@ function holoCard(){
  if(D.requestPermission)box.addEventListener('click',()=>{if(!listening&&!fxStill())D.requestPermission().then(s=>{if(s==='granted')listen()}).catch(()=>{})});
  else listen();
 }
+
+/* Order book: price steps that suit each coin. Hyperliquid groups the levels, so every step
+   still returns a full book. Prices there carry five significant figures. */
+const BOOK_ASKS=[[1,{}],[2,{nSigFigs:5,mantissa:2}],[5,{nSigFigs:5,mantissa:5}],[10,{nSigFigs:4}],[100,{nSigFigs:3}]];
+let bookPick=0,bookTick=0;
+const stepDigits=v=>Math.max(0,-Math.floor(Math.log10(v)+1e-9));
+function bookLevel(){
+ const px=M[cur]?.px;
+ if(!bookTick&&px>0)bookTick=10**(Math.floor(Math.log10(px))-4);
+ const [mult,ask]=BOOK_ASKS[bookPick]||BOOK_ASKS[0];
+ return {step:(bookTick||1)*mult,ask};
+}
+function bookSteps(){
+ bookTick=0;bookLevel();const sel=$('bookGrouping');
+ sel.replaceChildren(...BOOK_ASKS.map(([m],i)=>{const o=document.createElement('option'),v=(bookTick||1)*m;o.value=String(i);o.textContent=v.toLocaleString('en-US',{minimumFractionDigits:stepDigits(v),maximumFractionDigits:8});return o}));
+ sel.selectedIndex=bookPick;
+}
+/* Big resting orders glow. Heat is relative to the other levels on screen. */
+function bookHeat(levels){
+ const s=levels.map(l=>+l.sz).filter(v=>v>0).sort((a,b)=>a-b),mid=s[s.length>>1]||1,top=s[s.length-1]||1;
+ return (n,sz)=>{
+  const wall=s.length>5&&sz>=mid*3&&sz>=top*.55;
+  n.classList.toggle('wall',wall);n.style.setProperty('--heat',Math.min(1,Math.sqrt(sz/top)).toFixed(2));
+  const was=+n.dataset.sz||0;n.dataset.sz=sz;
+  if(was&&Math.abs(sz/was-1)>.4&&!fxStill()&&n.animate)n.lastChild.animate([{opacity:.35},{opacity:1}],{duration:420,easing:'ease-out'});
+ }
+}
+/* New trades flash; unusually large ones stay marked. */
+const tape={avg:0,mkt:''};
+function flashTrade(n,t,rows){
+ if(tape.mkt!==cur){tape.mkt=cur;tape.avg=0}
+ const worth=+t.px*+t.sz,big=tape.avg>0&&worth>tape.avg*6&&worth>5000;
+ tape.avg=tape.avg?tape.avg*.95+worth*.05:worth;
+ if(big)n.classList.add('whale');
+ if(fxStill()||!n.animate||!rows.querySelector('.tradeRow'))return;
+ const rgb=t.side==='B'?'127,216,176':'240,138,138';
+ n.animate([{background:`rgba(${rgb},${big?.5:.26})`},{background:`rgba(${rgb},0)`}],{duration:big?1500:650,easing:'ease-out'});
+ const step=bookLevel().step,row=[...document.querySelectorAll('#asks .lv,#bids .lv')].find(r=>Math.abs(+r.dataset.p-+t.px)<step*.75);
+ row?.animate?.([{boxShadow:`inset 0 0 0 1px rgba(${rgb},.85),0 0 16px rgba(${rgb},.45)`},{boxShadow:`inset 0 0 0 1px rgba(${rgb},0),0 0 16px rgba(${rgb},0)`}],{duration:600,easing:'ease-out'});
+}
+
+/* Trade sealed. A trade's fingerprint is made when it opens. On close this browser hashes the
+   revealed details and plays the moment only if they match that fingerprint. */
+let sealRun=0;
+async function sealMoment(h){
+ if(!h||fxStill()||document.hidden||Date.now()-h.t>90000)return;
+ const run=++sealRun;
+ const ok=await sealCheck({m:h.m,side:h.s>0?'long':'short',lev:h.lev,entry:h.entry,t:h.t0,salt:h.salt,seal:h.seal});
+ if(!ok||run!==sealRun)return;
+ $('sealFx')?.remove();
+ const hide=document.body.classList.contains('stealth'),win=h.pnl>=0,name=shadowOn()?(myAlias||'Trader'):A()?.name||'Trader',sym=esc(M[h.m]?.short||h.m.split(':').pop());
+ const box=document.createElement('div');box.id='sealFx';box.setAttribute('aria-hidden','true');box.style.setProperty('--tone',maskTone(name));
+ box.innerHTML=`<div class="sfStage"><div class="sfPaper"><div class="sfPanel sfTop"><div class="sfFace"><small>Receipt</small><small>${esc(h.seal.slice(0,10))}</small></div><i></i></div><div class="sfPanel sfMid"><div class="sfFace"><b>${sym}-USD</b><span>${h.s>0?'Long':'Short'} ${lx(h.lev)}</span><strong class="${win?'up':'dn'}">${hide?'Hidden':sgnUsd(h.pnl)}</strong></div></div><div class="sfPanel sfLow"><div class="sfFace"><span>Entry <b>${fmtP(h.entry)}</b></span><span>Exit <b>${fmtP(h.exit)}</b></span></div><i></i></div></div><div class="sfRing"></div><div class="sfSeal">${maskSvg(name,58)}</div>${Array.from({length:14},(_,i)=>`<em style="--a:${i*25.7}deg;--d:${70+i*37%52}px"></em>`).join('')}</div><p><b>Receipt verified</b><span>Matches the fingerprint made when you opened</span></p>`;
+ // It ends by flying into the History tab.
+ const to=document.querySelector('#tabs [data-t=hist]')?.getBoundingClientRect();
+ if(to?.width){box.style.setProperty('--fx',to.left+to.width/2-innerWidth/2+'px');box.style.setProperty('--fy',Math.min(innerHeight,to.top+to.height/2)-innerHeight*.44+'px')}
+ document.body.append(box);setTimeout(()=>box.remove(),3700);
+}

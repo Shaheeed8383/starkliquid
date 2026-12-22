@@ -30,3 +30,9 @@ Real Hyperliquid data with this build, Safari/iOS, closing a trade, History and 
 - `src/fx.js`: personal masks, light on the live price, danger mode and the holographic result card. `npm run build:terminal` inserts it into `src/terminal.js` at the `/*@fx*/` marker.
 - Masks are made only from the name shown on screen. With Shadow mode on that is the daily codename, so a mask cannot link one day to the next. Do not base masks on the Shadow ID.
 - Effects switch off when the device asks for reduced motion. Danger mode still shows its text and a steady red edge.
+
+## Pop-ups, order book and sealed trades (22 December 2026)
+
+- Pop-up styles live at the end of `public/assets/pro-desk.css`.
+- Order book steps follow each coin's price. Hyperliquid groups the levels (`nSigFigs`, `mantissa`), so every step returns a full book.
+- The sealed-trade moment runs when a full, sealed trade closes. A trade's fingerprint is made when it opens; the browser checks the revealed details against it first and shows nothing if they do not match. Liquidations and partial closes do not play it.
